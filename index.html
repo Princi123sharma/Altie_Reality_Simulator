@@ -1,0 +1,671 @@
+        <!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Altie Reality Office Simulator</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; }
+#canvas-container { width: 100vw; height: 100vh; position: relative; }
+#ui-overlay {
+  position: absolute; top: 16px; left: 16px;
+  background: rgba(10,10,30,0.88); color: #e0e8ff;
+  padding: 14px 18px; border-radius: 12px;
+  border: 1px solid rgba(74,158,255,0.3);
+  max-width: 240px; font-size: 13px; line-height: 1.85;
+}
+#ui-overlay h2 { font-size: 15px; color: #7dd3ff; margin-bottom: 2px; }
+#ui-overlay p { color: #8aadcc; }
+#compass {
+  position: absolute; top: 16px; right: 16px;
+  background: rgba(10,10,30,0.88); color: #7dd3ff;
+  padding: 8px 14px; border-radius: 10px; font-size: 12px;
+  border: 1px solid rgba(74,158,255,0.3);
+}
+#dialogue-box {
+  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+  background: rgba(6,10,28,0.97); color: #ddeeff;
+  padding: 20px; border-radius: 16px; max-width: 620px; width: 92%;
+  display: none; border: 1px solid rgba(58,127,255,0.4);
+  box-shadow: 0 0 28px rgba(58,127,255,0.25);
+}
+#dialogue-name { font-size: 14px; font-weight: bold; color: #7dd3ff; margin-bottom: 10px; }
+#dialogue-content {
+  font-size: 13px; line-height: 1.65; max-height: 185px;
+  overflow-y: auto; color: #cce0ff; margin-bottom: 10px;
+}
+.dialogue-option {
+  background: rgba(58,127,255,0.1); border: 1px solid rgba(58,127,255,0.35);
+  padding: 9px 14px; margin: 5px 0; border-radius: 8px;
+  cursor: pointer; font-size: 13px; color: #aac8ff; transition: all 0.2s;
+}
+.dialogue-option:hover { background: rgba(58,127,255,0.28); color: #fff; transform: translateX(4px); }
+#custom-q-wrap { border-top: 1px solid rgba(58,127,255,0.2); margin-top: 10px; padding-top: 10px; }
+#custom-q-label { font-size: 12px; color: #446688; text-align: center; margin-bottom: 6px; }
+#custom-q-input {
+  width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+  border: 1px solid rgba(58,127,255,0.4); background: rgba(58,127,255,0.08);
+  color: #ddeeff; outline: none; font-family: inherit;
+}
+#custom-q-input::placeholder { color: #2a5070; }
+#custom-q-btn {
+  margin-top: 7px; background: #1a4fff; color: #fff; border: none;
+  padding: 8px 20px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; transition: all 0.2s; font-family: inherit;
+}
+#custom-q-btn:hover { background: #2a5fff; }
+#custom-q-btn:disabled { background: #223; cursor: not-allowed; }
+.spinner {
+  display: inline-block; width: 14px; height: 14px;
+  border: 2px solid rgba(58,127,255,0.3); border-top-color: #3a7fff;
+  border-radius: 50%; animation: spin 0.9s linear infinite; vertical-align: middle;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#interact-prompt {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(10,20,60,0.88); color: #7dd3ff; padding: 8px 20px;
+  border-radius: 20px; font-size: 13px; display: none; pointer-events: none;
+  border: 1px solid rgba(58,127,255,0.4);
+}
+.float-txt {
+  position: absolute; font-size: 22px; font-weight: bold;
+  pointer-events: none; animation: floatUp 2s ease-out forwards;
+}
+@keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-80px)} }
+</style>
+</head>
+<body>
+<div id="canvas-container"></div>
+<div id="ui-overlay">
+  <h2>🥽 Altie Reality HQ</h2>
+  <p>Jaipur, India · Metaverse Co.</p><br>
+  <p>WASD — Move</p>
+  <p>Arrow Keys — Look</p>
+  <p>Mouse drag — Look</p>
+  <p>E — Talk</p>
+  <p>Space — Dance</p>
+  <p>ESC — Close dialog</p>
+</div>
+<div id="compass">🧭 AR/VR Lab · Jaipur</div>
+<div id="dialogue-box">
+  <div id="dialogue-name"></div>
+  <div id="dialogue-content"></div>
+  <div id="dialogue-options"></div>
+  <div id="custom-q-wrap">
+    <div id="custom-q-label">— or type your own question —</div>
+    <input id="custom-q-input" type="text" maxlength="200" placeholder="Ask about AR, VR, metaverse, their work...">
+    <button id="custom-q-btn">Ask →</button>
+  </div>
+</div>
+<div id="interact-prompt"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ── SCENE SETUP ──────────────────────────────────────────────────────────────
+var scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050a1a);
+scene.fog = new THREE.FogExp2(0x050a1a, 0.028);
+
+var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(0, 1.6, 9);
+
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+// ── LIGHTING ─────────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0x0a1a2f, 1.4));
+var sun = new THREE.DirectionalLight(0x4488ff, 0.6);
+sun.position.set(5, 12, 8); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+scene.add(sun);
+
+var accentData = [[-8,3,-8,0x00ffcc],[8,3,-8,0xff00aa],[0,3,10,0x4488ff]];
+for (var i = 0; i < accentData.length; i++) {
+  var ad = accentData[i];
+  var pl = new THREE.PointLight(ad[3], 1.4, 22);
+  pl.position.set(ad[0], ad[1], ad[2]);
+  scene.add(pl);
+}
+
+// ── MATERIALS ────────────────────────────────────────────────────────────────
+function mat(c, r, m) {
+  r = r === undefined ? 0.7 : r;
+  m = m === undefined ? 0 : m;
+  return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
+}
+
+// ── FLOOR / GRID ─────────────────────────────────────────────────────────────
+var floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), mat(0x060a18, 0.95));
+floor.rotation.x = -Math.PI / 2; floor.position.y = 0; floor.receiveShadow = true;
+scene.add(floor);
+var grid = new THREE.GridHelper(50, 50, 0x1a3a6f, 0x0d1e3a);
+grid.position.y = 0.02; scene.add(grid);
+
+// ── WALLS ────────────────────────────────────────────────────────────────────
+var wm = mat(0x080c20, 0.95);
+function addWall(w, h, d, x, y, z, ry) {
+  var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wm);
+  mesh.position.set(x, y, z);
+  if (ry) mesh.rotation.y = ry;
+  mesh.receiveShadow = true;
+  scene.add(mesh);
+}
+addWall(50, 10, 0.3, 0, 5, -20);
+addWall(0.3, 10, 50, -25, 5, 0);
+addWall(0.3, 10, 50, 25, 5, 0);
+addWall(50, 0.2, 50, 0, 10, 0);
+
+// Glowing floor strips along walls
+var glowMat = new THREE.MeshStandardMaterial({ color: 0x3a7fff, emissive: 0x1a4fff, emissiveIntensity: 2 });
+var gs1 = new THREE.Mesh(new THREE.BoxGeometry(48, 0.05, 0.05), glowMat);
+gs1.position.set(0, 0.1, -19.8); scene.add(gs1);
+var gs2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 48), glowMat);
+gs2.position.set(-24.9, 0.1, 0); scene.add(gs2);
+var gs3 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 48), glowMat);
+gs3.position.set(24.9, 0.1, 0); scene.add(gs3);
+
+// ── COMPANY LOGO ─────────────────────────────────────────────────────────────
+var lc = document.createElement('canvas');
+lc.width = 512; lc.height = 128;
+var lctx = lc.getContext('2d');
+lctx.fillStyle = '#050a1a'; lctx.fillRect(0, 0, 512, 128);
+lctx.font = 'bold 50px Arial'; lctx.fillStyle = '#7dd3ff';
+lctx.textAlign = 'center'; lctx.fillText('ALTIE REALITY', 256, 62);
+lctx.font = '20px Arial'; lctx.fillStyle = '#4a9eff';
+lctx.fillText('A Metaverse Company  ·  Jaipur, India', 256, 96);
+var logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 2),
+  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(lc), emissive: 0x1a3a6f, emissiveIntensity: 0.5 }));
+logoMesh.position.set(0, 7, -19.7); scene.add(logoMesh);
+
+// ── WHITEBOARD ───────────────────────────────────────────────────────────────
+var wbc = document.createElement('canvas');
+wbc.width = 512; wbc.height = 256;
+var wbctx = wbc.getContext('2d');
+wbctx.fillStyle = '#0a1830'; wbctx.fillRect(0, 0, 512, 256);
+wbctx.strokeStyle = 'rgba(58,127,255,0.4)'; wbctx.lineWidth = 2; wbctx.strokeRect(4, 4, 504, 248);
+wbctx.font = 'bold 22px Arial'; wbctx.fillStyle = '#7dd3ff'; wbctx.textAlign = 'center';
+wbctx.fillText('Metaverse Roadmap', 256, 38);
+var items = [
+  'LearnXR Phase 2 — AI Teacher Avatars',
+  'AR Tourism — Jaipur Heritage Sites',
+  'Real Estate Digital Twins Launch',
+  'Gaming Metaverse Alpha Test',
+  'New VR Headset Integrations'
+];
+for (var wi = 0; wi < items.length; wi++) {
+  wbctx.font = '15px Arial'; wbctx.fillStyle = '#aac8ff';
+  wbctx.fillText(items[wi], 256, 72 + wi * 36);
+}
+var wbMesh = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5),
+  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(wbc), emissive: 0x0a1830, emissiveIntensity: 0.3 }));
+wbMesh.position.set(-10, 4.5, -19.7); scene.add(wbMesh);
+
+// ── DESKS ────────────────────────────────────────────────────────────────────
+var deskMat = mat(0x1a1a2e, 0.5, 0.3);
+var metalMat = mat(0x222244, 0.3, 0.8);
+var screenMat = new THREE.MeshStandardMaterial({ color: 0x0a2a4a, emissive: 0x0a2a4a, emissiveIntensity: 0.8 });
+
+function makeDesk(x, z) {
+  var g = new THREE.Group();
+  var top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.2), deskMat);
+  top.position.y = 0.74; top.castShadow = true; g.add(top);
+  var legPos = [[-1.1,0.37,-0.5],[1.1,0.37,-0.5],[-1.1,0.37,0.5],[1.1,0.37,0.5]];
+  for (var li = 0; li < legPos.length; li++) {
+    var leg = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.74,0.06), metalMat);
+    leg.position.set(legPos[li][0], legPos[li][1], legPos[li][2]); g.add(leg);
+  }
+  var mbase = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.04,10), metalMat);
+  mbase.position.set(0,0.8,0); g.add(mbase);
+  var mstand = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.24,0.04), metalMat);
+  mstand.position.set(0,0.93,0); g.add(mstand);
+  var mscreen = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.62,0.04), screenMat);
+  mscreen.position.set(0,1.22,0); g.add(mscreen);
+  var kb = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.02,0.17), mat(0x111122));
+  kb.position.set(0,0.79,0.32); g.add(kb);
+  var seat = new THREE.Mesh(new THREE.BoxGeometry(0.54,0.06,0.54), mat(0x111133));
+  seat.position.set(0,0.47,0.9); g.add(seat);
+  var back = new THREE.Mesh(new THREE.BoxGeometry(0.54,0.54,0.06), mat(0x111133));
+  back.position.set(0,0.74,1.12); g.add(back);
+  g.position.set(x, 0, z);
+  scene.add(g);
+}
+makeDesk(-9,-8); makeDesk(-3,-8); makeDesk(3,-8); makeDesk(9,-8);
+makeDesk(-9,2); makeDesk(9,2);
+
+// ── PLANTS ───────────────────────────────────────────────────────────────────
+var plantPos = [[-20,-15],[20,-15],[-20,8],[20,8]];
+for (var pi = 0; pi < plantPos.length; pi++) {
+  var px = plantPos[pi][0], pz = plantPos[pi][1];
+  var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.25,0.45,8), mat(0x4a2a10));
+  pot.position.set(px, 0.22, pz); scene.add(pot);
+  var leaves = new THREE.Mesh(new THREE.SphereGeometry(0.65,7,6), mat(0x1a5a2a));
+  leaves.position.set(px, 1.1, pz); scene.add(leaves);
+}
+
+// ── ROOMBA ───────────────────────────────────────────────────────────────────
+var roomba = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.1,16),
+  new THREE.MeshStandardMaterial({ color: 0x0055ff, emissive: 0x001155, emissiveIntensity: 0.5 }));
+roomba.position.set(5, 0.05, 5);
+var rbVel = new THREE.Vector3(0.04, 0, 0.04);
+scene.add(roomba);
+var rbDot = new THREE.Mesh(new THREE.CircleGeometry(0.08,8),
+  new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 2 }));
+rbDot.rotation.x = -Math.PI / 2; rbDot.position.set(5, 0.12, 5);
+scene.add(rbDot);
+
+// ── CHARACTERS ───────────────────────────────────────────────────────────────
+var chars = [];
+
+function makeNameTag(name, role, colorHex) {
+  var c = document.createElement('canvas');
+  c.width = 280; c.height = 70;
+  var ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(8,14,40,0.92)';
+  ctx.fillRect(0, 0, 280, 70);
+  ctx.strokeStyle = '#' + colorHex.toString(16).padStart(6,'0');
+  ctx.lineWidth = 1.5; ctx.strokeRect(2, 2, 276, 66);
+  ctx.font = 'bold 18px Arial'; ctx.fillStyle = '#ddeeff';
+  ctx.textAlign = 'center'; ctx.fillText(name, 140, 27);
+  ctx.font = '13px Arial'; ctx.fillStyle = '#7799cc';
+  ctx.fillText(role, 140, 50);
+  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
+  sp.scale.set(2.2, 0.55, 1); sp.position.y = 2.0;
+  return sp;
+}
+
+function makeChar(name, role, x, z, shirtColor, hairColor, data) {
+  var g = new THREE.Group();
+  var skinMat = mat(0xffdbac, 0.8);
+  var shirtMat = mat(shirtColor, 0.8);
+  var pantMat = mat(0x1a1a3a, 0.9);
+  var hairMat = mat(hairColor, 0.9);
+
+  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,0.75,8), shirtMat);
+  torso.position.y = 0.65; torso.castShadow = true; g.add(torso);
+
+  var lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6), shirtMat);
+  lArm.position.set(-0.3, 0.68, 0); lArm.rotation.z = 0.3; g.add(lArm);
+  var rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6), shirtMat);
+  rArm.position.set(0.3, 0.68, 0); rArm.rotation.z = -0.3; g.add(rArm);
+
+  var lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.72,6), pantMat);
+  lLeg.position.set(-0.13, 0.35, 0); g.add(lLeg);
+  var rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.72,6), pantMat);
+  rLeg.position.set(0.13, 0.35, 0); g.add(rLeg);
+
+  var head = new THREE.Mesh(new THREE.SphereGeometry(0.23,10,8), skinMat);
+  head.position.y = 1.22; head.castShadow = true; g.add(head);
+  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8), hairMat);
+  hair.position.set(0, 1.32, 0); hair.scale.y = 0.55; g.add(hair);
+
+  var eyeGeo = new THREE.SphereGeometry(0.028, 6, 6);
+  var eyeMat = mat(0x000000);
+  var le = new THREE.Mesh(eyeGeo, eyeMat); le.position.set(-0.07,1.22,0.2); g.add(le);
+  var re = new THREE.Mesh(eyeGeo, eyeMat); re.position.set(0.07,1.22,0.2); g.add(re);
+
+  g.add(makeNameTag(name, role, shirtColor));
+  g.position.set(x, 0, z);
+
+  var ud = { name: name, role: role, initPos: new THREE.Vector3(x,0,z),
+    targetPos: new THREE.Vector3(x,0,z), moveTimer: Math.random()*5,
+    dancing: false, tripOdds: 0.0008, history: [],
+    lArm: lArm, rArm: rArm };
+  for (var k in data) ud[k] = data[k];
+  g.userData = ud;
+
+  chars.push(g);
+  scene.add(g);
+  return g;
+}
+
+makeChar('Arjun Mehta','Unity Developer',-9,-3,0x1a6fff,0x1a1a1a,{
+  personality:'Passionate Unity developer who thinks in prefabs and rigidbodies',
+  quirk:'accidentally references Unity documentation mid-sentence',
+  dept:'Gaming & VR Dev',
+  qs:["What's the hardest VR bug you've fixed?","Favorite Unity feature?","How do you optimize mobile AR?","What's the Altier gaming project about?"]
+});
+makeChar('Priya Sharma','Blender Artist',-3,-3,0xaa44ff,0x4a1a8a,{
+  personality:'Creative 3D artist who dreams in polygons and Bezier curves',
+  quirk:'measures everything in polygon counts',
+  dept:'Content Creation',
+  qs:["What's your ideal polygon budget?","Cycles or EEVEE?","How do you model Jaipur landmarks?","Hardest asset you've created?"]
+});
+makeChar('Rahul Verma','AR/VR Engineer',3,-3,0xff6622,0x3a2010,{
+  personality:'XR engineer obsessed with latency and field-of-view math',
+  quirk:'evaluates real life in milliseconds of latency',
+  dept:'XR Engineering',
+  qs:["What's acceptable AR latency?","WebXR vs native apps?","How do you handle motion sickness?","Best XR hardware right now?"]
+});
+makeChar('Neha Joshi','LearnXR Lead',9,-3,0x22cc88,0x2a1a0a,{
+  personality:'EdTech visionary making classrooms immersive across India',
+  quirk:'frames every conversation as a lesson with learning objectives',
+  dept:'Education / LearnXR',
+  qs:["How does LearnXR work?","Can VR improve learning outcomes?","What subjects work best in XR?","How do rural schools access LearnXR?"]
+});
+makeChar('Vikram Singh','Sales & BD',-9,6,0xff2277,0x1a0a0a,{
+  personality:'Enthusiastic BD person who sees every building as a digital twin waiting to happen',
+  quirk:'pitches the metaverse to everyone, including office plants',
+  dept:'Business Development',
+  qs:["What industries buy AR/VR most?","How do you pitch metaverse to skeptics?","Real estate or tourism — which is hotter?","Biggest win you've closed?"]
+});
+makeChar('Kavya Patel','Product Manager',9,6,0xffcc00,0x3a2a00,{
+  personality:'Product strategist balancing user needs with metaverse ambitions',
+  quirk:'cannot resist making roadmaps for absolutely everything',
+  dept:'Product',
+  qs:["How do you prioritize metaverse features?","What's on the Altier roadmap?","How do you test VR products with users?","What's your product philosophy?"]
+});
+
+// ── PLAYER STATE ─────────────────────────────────────────────────────────────
+var keys = {};
+var playerPos = new THREE.Vector3(0, 1.6, 9);
+var playerDancing = false;
+var mouseX = 0;
+var nearbyChar = null;
+var activeChar = null;
+
+// ── DOM REFS ─────────────────────────────────────────────────────────────────
+var dlgBox = document.getElementById('dialogue-box');
+var dlgName = document.getElementById('dialogue-name');
+var dlgContent = document.getElementById('dialogue-content');
+var dlgOptions = document.getElementById('dialogue-options');
+var promptEl = document.getElementById('interact-prompt');
+var qInput = document.getElementById('custom-q-input');
+var qBtn = document.getElementById('custom-q-btn');
+
+// ── FLOATING TEXT ─────────────────────────────────────────────────────────────
+function floatText(txt, worldPos) {
+  var v = worldPos.clone().project(camera);
+  var el = document.createElement('div');
+  el.className = 'float-txt';
+  el.textContent = txt;
+  el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
+  el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
+  document.body.appendChild(el);
+  setTimeout(function() { el.parentNode && el.parentNode.removeChild(el); }, 2000);
+}
+
+// ── INPUT HANDLERS ────────────────────────────────────────────────────────────
+document.addEventListener('keydown', function(e) {
+  if (document.activeElement === qInput) {
+    if (e.key === 'Escape') closeDlg();
+    if (e.key === 'Enter') sendCustomQ();
+    return;
+  }
+  keys[e.key.toLowerCase()] = true;
+  keys[e.key] = true;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') {
+    e.preventDefault();
+  }
+  if (e.key.toLowerCase() === 'e' && nearbyChar && dlgBox.style.display !== 'block') {
+    openDlg(nearbyChar);
+  }
+  if (e.key === ' ' && dlgBox.style.display !== 'block') {
+    playerDancing = true;
+    floatText('💃🕺', playerPos);
+  }
+  if (e.key === 'Escape') closeDlg();
+});
+
+document.addEventListener('keyup', function(e) {
+  keys[e.key.toLowerCase()] = false;
+  keys[e.key] = false;
+  if (e.key === ' ') playerDancing = false;
+});
+
+document.addEventListener('mousemove', function(e) {
+  if (document.pointerLockElement === renderer.domElement && dlgBox.style.display !== 'block') {
+    mouseX -= e.movementX * 0.002;
+  }
+});
+
+renderer.domElement.addEventListener('click', function() {
+  if (dlgBox.style.display !== 'block' && renderer.domElement.requestPointerLock) {
+    renderer.domElement.requestPointerLock();
+  }
+});
+
+qBtn.addEventListener('click', sendCustomQ);
+qInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') sendCustomQ(); });
+
+function sendCustomQ() {
+  var q = qInput.value.trim();
+  if (q && activeChar) { askChar(q); qInput.value = ''; }
+}
+
+function closeDlg() {
+  dlgBox.style.display = 'none';
+  activeChar = null;
+  if (document.exitPointerLock) document.exitPointerLock();
+}
+
+// ── DIALOGUE ──────────────────────────────────────────────────────────────────
+function openDlg(ch) {
+  activeChar = ch;
+  dlgBox.style.display = 'block';
+  dlgName.textContent = ch.userData.name + ' — ' + ch.userData.role + ' (' + ch.userData.dept + ')';
+  if (document.exitPointerLock) document.exitPointerLock();
+
+  var greets = [
+    "Hey! I'm " + ch.userData.name + ", the " + ch.userData.role + " here. I " + ch.userData.quirk + ". Ask me anything about Altier!",
+    "Oh hi! " + ch.userData.name + " here. Fair warning — I " + ch.userData.quirk + ". What can I tell you?",
+    "Welcome to Altier Reality HQ! I'm " + ch.userData.name + ". Yep, I " + ch.userData.quirk + ". What's on your mind?"
+  ];
+  dlgContent.innerHTML = '<p><strong>' + ch.userData.name + ':</strong> ' + greets[Math.floor(Math.random() * greets.length)] + '</p>';
+
+  buildOptions(ch);
+  setTimeout(function() { qInput.focus(); }, 80);
+}
+
+function buildOptions(ch) {
+  var pool = [
+    'What does Altier Reality actually build?',
+    'What\'s the best thing about working in Jaipur?',
+    'How did you get into AR/VR?',
+    'What industries does Altier Reality serve?',
+    'How does LearnXR work?',
+    'What\'s next for the metaverse in India?',
+    'Do you use AI in your work?',
+    'What\'s your biggest technical challenge?',
+    'How do clients react when they first try VR?',
+    'What is a digital twin exactly?',
+    'Coffee or chai? ☕'
+  ];
+  if (ch.userData.qs) {
+    for (var i = 0; i < ch.userData.qs.length; i++) pool.push(ch.userData.qs[i]);
+  }
+  pool.sort(function() { return Math.random() - 0.5; });
+  pool = pool.slice(0, 4);
+
+  dlgOptions.innerHTML = '';
+  for (var j = 0; j < pool.length; j++) {
+    (function(q) {
+      var d = document.createElement('div');
+      d.className = 'dialogue-option';
+      d.textContent = q;
+      d.onclick = function() { askChar(q); };
+      dlgOptions.appendChild(d);
+    })(pool[j]);
+  }
+}
+
+function askChar(question) {
+  if (!activeChar) return;
+  var ch = activeChar;
+
+  dlgContent.innerHTML += '<p><strong>You:</strong> ' + question + '</p>';
+  dlgContent.innerHTML += '<p><strong>' + ch.userData.name + ':</strong> <span class="spinner"></span></p>';
+  dlgContent.scrollTop = dlgContent.scrollHeight;
+
+  dlgOptions.style.opacity = '0.4';
+  dlgOptions.style.pointerEvents = 'none';
+  qInput.disabled = true; qBtn.disabled = true;
+
+  var sys = 'You are ' + ch.userData.name + ', ' + ch.userData.role + ' at Altie Reality, a metaverse startup in Jaipur, India. '
+    + 'Altie Reality builds AR/VR solutions for Gaming, Real Estate, Education, Tourism and Entertainment. '
+    + 'They have LearnXR, an XR education platform, and do digital twin creation. '
+    + 'Personality: ' + ch.userData.personality + '. You ' + ch.userData.quirk + '. '
+    + 'Department: ' + ch.userData.dept + '. Reply in 55-75 words, witty and in-character. '
+    + 'Respond ONLY as JSON: {"reply": "your response here"}';
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 300,
+      system: sys,
+      messages: [{ role: 'user', content: question }]
+    })
+  }).then(function(r) {
+    return r.json();
+  }).then(function(data) {
+    var raw = '';
+    if (data.content) {
+      for (var i = 0; i < data.content.length; i++) {
+        if (data.content[i].text) raw += data.content[i].text;
+      }
+    }
+    raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
+    var parsed = JSON.parse(raw);
+    finishReply(ch, question, parsed.reply);
+  }).catch(function() {
+    finishReply(ch, question, fallback(ch, question));
+  });
+}
+
+function finishReply(ch, question, reply) {
+  ch.userData.history.push({ q: question, a: reply });
+  dlgContent.innerHTML = dlgContent.innerHTML.replace('<span class="spinner"></span>', reply);
+  dlgContent.scrollTop = dlgContent.scrollHeight;
+  if (Math.random() < 0.25) floatText('💡', ch.position);
+  dlgOptions.style.opacity = '1';
+  dlgOptions.style.pointerEvents = 'auto';
+  qInput.disabled = false; qBtn.disabled = false;
+  buildOptions(ch);
+  qInput.focus();
+}
+
+function fallback(ch, q) {
+  var fb = {
+    'Arjun Mehta': ["Unity docs say this should work in 3 steps. Step 4: cry. Anyway, our VR gaming metaverse at Altier uses physics-based interactions — no ragdolls were harmed... mostly.", "Every Altier experience starts as a Unity scene. I optimise until the frame rate sings. The documentation says 90fps is achievable. The documentation lies, but lovingly."],
+    'Priya Sharma': ["Our Jaipur tourism metaverse cost me roughly 2.3 million polygons of love. Amer Fort alone took two weeks. Totally worth the gasps when clients put the headset on!", "Blender is my language. Altier's real estate twins need photorealistic walls at 90fps — about 47,000 polygons of controlled panic. Clients never see the wireframe nightmares."],
+    'Rahul Verma': ["AR latency over 20ms feels like lag in real life — users notice instantly. Altier's tourism overlays run under 15ms even in Jaipur's brutal sunlight. The sun is not our friend.", "WebXR for reach, native for performance. Altier ships both depending on the client. Motion sickness is mostly solved by good frame rates and not spinning the camera like a DJ."],
+    'Neha Joshi': ["LearnXR's three learning objectives: engage, immerse, remember. Students doing VR dissections retain 40% more. By the end of this chat you'll agree XR is the future of Indian education!", "A student in rural Rajasthan doing a VR field trip to ancient Rome — that's LearnXR. Our school plan is affordable so geography stops being a barrier to great education."],
+    'Vikram Singh': ["I pitched the metaverse to a developer at 6 AM once. He bought four digital floor plans before breakfast. Even our Roomba has a deck. Everyone needs the metaverse.", "Real estate and tourism are both on fire right now. Show a client their building as a digital twin before construction ends, and they never go back to PDFs again."],
+    'Kavya Patel': ["Q4 roadmap: LearnXR Phase 2, AR tourism for Jaipur forts, real estate twin launch. I also have a roadmap for this roadmap. My lunch has a roadmap. I have a problem.", "Metaverse product management means balancing 'technically possible' with 'won't make users dizzy'. I added comfort rating as a KPI last sprint. Proudest decision of my career."]
+  };
+  var arr = fb[ch.userData.name] || ["Great question! Altier Reality is pushing AR/VR boundaries every day right here in Jaipur."];
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// ── CHARACTER AI MOVEMENT ─────────────────────────────────────────────────────
+function updateChar(ch, dt) {
+  if (ch === activeChar) {
+    var lp = new THREE.Vector3(playerPos.x, ch.position.y, playerPos.z);
+    ch.lookAt(lp); ch.rotation.x = 0; ch.rotation.z = 0;
+    return;
+  }
+  if (ch.userData.dancing) {
+    ch.rotation.y += 0.08;
+    ch.position.y = Math.abs(Math.sin(Date.now() * 0.008)) * 0.25;
+    ch.userData.lArm.rotation.z = Math.sin(Date.now() * 0.01) * 0.7 + 0.3;
+    ch.userData.rArm.rotation.z = -Math.sin(Date.now() * 0.01) * 0.7 - 0.3;
+    return;
+  }
+  if (Math.random() < 0.0005) {
+    ch.userData.dancing = true;
+    floatText('🎵', ch.position);
+    var chRef = ch;
+    setTimeout(function() { chRef.userData.dancing = false; chRef.position.y = 0; }, 3500);
+  }
+  if (Math.random() < ch.userData.tripOdds) {
+    ch.rotation.x = 0.8; ch.position.y = 0.25;
+    floatText('💥', ch.position);
+    ch.userData.tripOdds = 0;
+    var chRef2 = ch;
+    setTimeout(function() { chRef2.rotation.x = 0; chRef2.position.y = 0; chRef2.userData.tripOdds = 0.0008; }, 1200);
+  }
+  ch.userData.moveTimer -= dt;
+  if (ch.userData.moveTimer <= 0) {
+    var a = Math.random() * Math.PI * 2, d = 2 + Math.random() * 5;
+    ch.userData.targetPos.set(
+      Math.max(-22, Math.min(22, ch.userData.initPos.x + Math.cos(a) * d)),
+      0,
+      Math.max(-18, Math.min(18, ch.userData.initPos.z + Math.sin(a) * d))
+    );
+    ch.userData.moveTimer = 4 + Math.random() * 6;
+  }
+  var dir = new THREE.Vector3().subVectors(ch.userData.targetPos, ch.position);
+  dir.y = 0;
+  if (dir.length() > 0.15) {
+    dir.normalize().multiplyScalar(0.018);
+    ch.position.add(dir);
+    var tgt = ch.userData.targetPos.clone(); tgt.y = ch.position.y;
+    ch.lookAt(tgt); ch.rotation.x = 0; ch.rotation.z = 0;
+    ch.position.y = Math.abs(Math.sin(Date.now() * 0.006)) * 0.04;
+  }
+}
+
+// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
+var lastT = 0;
+var fwd = new THREE.Vector3();
+var rgt = new THREE.Vector3();
+
+function animate(now) {
+  requestAnimationFrame(animate);
+  var dt = (now - lastT) / 1000; lastT = now;
+
+  if (dlgBox.style.display !== 'block') {
+    var spd = 0.09;
+    fwd.set(0, 0, -1).applyEuler(new THREE.Euler(0, mouseX, 0));
+    rgt.set(1, 0, 0).applyEuler(new THREE.Euler(0, mouseX, 0));
+    if (keys['w']) playerPos.addScaledVector(fwd, spd);
+    if (keys['s']) playerPos.addScaledVector(fwd, -spd);
+    if (keys['a']) playerPos.addScaledVector(rgt, -spd);
+    if (keys['d']) playerPos.addScaledVector(rgt, spd);
+    if (keys['arrowleft']) mouseX += 0.04;
+    if (keys['arrowright']) mouseX -= 0.04;
+    playerPos.x = Math.max(-22, Math.min(22, playerPos.x));
+    playerPos.z = Math.max(-18, Math.min(18, playerPos.z));
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(0, mouseX, playerDancing ? Math.sin(Date.now() * 0.01) * 0.08 : 0);
+    camera.position.set(playerPos.x, playerPos.y + (playerDancing ? Math.sin(Date.now() * 0.01) * 0.12 : 0), playerPos.z);
+  }
+
+  for (var ci = 0; ci < chars.length; ci++) updateChar(chars[ci], dt);
+
+  // Roomba
+  roomba.rotation.y += 0.05;
+  roomba.position.add(rbVel);
+  rbDot.position.set(roomba.position.x, 0.12, roomba.position.z);
+  if (Math.abs(roomba.position.x) > 22 || Math.abs(roomba.position.z) > 18) {
+    rbVel.multiplyScalar(-1);
+    floatText('🤖', roomba.position);
+  }
+
+  // Nearby char detection
+  nearbyChar = null;
+  var minD = 99;
+  for (var ni = 0; ni < chars.length; ni++) {
+    var dd = playerPos.distanceTo(chars[ni].position);
+    if (dd < 3.5 && dd < minD) { minD = dd; nearbyChar = chars[ni]; }
+  }
+  promptEl.style.display = (nearbyChar && !activeChar) ? 'block' : 'none';
+  if (nearbyChar && !activeChar) promptEl.textContent = 'Press E to talk to ' + nearbyChar.userData.name;
+
+  renderer.render(scene, camera);
+}
+animate(0);
+
+window.addEventListener('resize', function() {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
