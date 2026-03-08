@@ -1,671 +1,893 @@
-        <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Altie Reality Office Simulator</title>
+<title>Altie Reality Metaverse</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; }
-body { overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #000; }
-#canvas-container { width: 100vw; height: 100vh; position: relative; }
-#ui-overlay {
-  position: absolute; top: 16px; left: 16px;
-  background: rgba(10,10,30,0.88); color: #e0e8ff;
-  padding: 14px 18px; border-radius: 12px;
-  border: 1px solid rgba(74,158,255,0.3);
-  max-width: 240px; font-size: 13px; line-height: 1.85;
+body { overflow: hidden; font-family: 'Segoe UI', sans-serif; background: #020815; }
+
+/* ── WELCOME ── */
+#welcome-screen {
+  position: fixed; inset: 0; z-index: 200;
+  background: linear-gradient(135deg,#020815,#050e28,#020815);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
 }
-#ui-overlay h2 { font-size: 15px; color: #7dd3ff; margin-bottom: 2px; }
-#ui-overlay p { color: #8aadcc; }
-#compass {
-  position: absolute; top: 16px; right: 16px;
-  background: rgba(10,10,30,0.88); color: #7dd3ff;
-  padding: 8px 14px; border-radius: 10px; font-size: 12px;
-  border: 1px solid rgba(74,158,255,0.3);
-}
-#dialogue-box {
-  position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
-  background: rgba(6,10,28,0.97); color: #ddeeff;
-  padding: 20px; border-radius: 16px; max-width: 620px; width: 92%;
-  display: none; border: 1px solid rgba(58,127,255,0.4);
-  box-shadow: 0 0 28px rgba(58,127,255,0.25);
-}
-#dialogue-name { font-size: 14px; font-weight: bold; color: #7dd3ff; margin-bottom: 10px; }
-#dialogue-content {
-  font-size: 13px; line-height: 1.65; max-height: 185px;
-  overflow-y: auto; color: #cce0ff; margin-bottom: 10px;
-}
-.dialogue-option {
-  background: rgba(58,127,255,0.1); border: 1px solid rgba(58,127,255,0.35);
-  padding: 9px 14px; margin: 5px 0; border-radius: 8px;
-  cursor: pointer; font-size: 13px; color: #aac8ff; transition: all 0.2s;
-}
-.dialogue-option:hover { background: rgba(58,127,255,0.28); color: #fff; transform: translateX(4px); }
-#custom-q-wrap { border-top: 1px solid rgba(58,127,255,0.2); margin-top: 10px; padding-top: 10px; }
-#custom-q-label { font-size: 12px; color: #446688; text-align: center; margin-bottom: 6px; }
-#custom-q-input {
-  width: 100%; padding: 8px 12px; border-radius: 8px; font-size: 13px;
-  border: 1px solid rgba(58,127,255,0.4); background: rgba(58,127,255,0.08);
-  color: #ddeeff; outline: none; font-family: inherit;
-}
-#custom-q-input::placeholder { color: #2a5070; }
-#custom-q-btn {
-  margin-top: 7px; background: #1a4fff; color: #fff; border: none;
-  padding: 8px 20px; border-radius: 8px; cursor: pointer;
-  font-size: 13px; transition: all 0.2s; font-family: inherit;
-}
-#custom-q-btn:hover { background: #2a5fff; }
-#custom-q-btn:disabled { background: #223; cursor: not-allowed; }
-.spinner {
-  display: inline-block; width: 14px; height: 14px;
-  border: 2px solid rgba(58,127,255,0.3); border-top-color: #3a7fff;
-  border-radius: 50%; animation: spin 0.9s linear infinite; vertical-align: middle;
-}
+.logo-title { font-size: 42px; font-weight: 900; letter-spacing: 4px;
+  background: linear-gradient(90deg,#4a9eff,#00ffcc,#4a9eff);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.logo-sub { color: #4a7aaa; font-size: 13px; letter-spacing: 3px; margin-top: 5px; text-align:center; }
+.welcome-card { background: rgba(10,20,50,0.92); border: 1px solid rgba(74,158,255,0.3);
+  border-radius: 20px; padding: 36px 40px; width: 420px; margin-top: 32px;
+  box-shadow: 0 0 60px rgba(74,158,255,0.15); }
+.welcome-card h2 { color: #7dd3ff; font-size: 19px; margin-bottom: 7px; text-align: center; }
+.welcome-card p { color: #5588aa; font-size: 13px; text-align: center; margin-bottom: 26px; }
+.inp-group { margin-bottom: 16px; }
+.inp-group label { display: block; color: #7799cc; font-size: 11px; margin-bottom: 5px; letter-spacing: 1px; text-transform: uppercase; }
+.inp-group input { width: 100%; padding: 11px 15px; border-radius: 10px; font-size: 14px;
+  border: 1px solid rgba(74,158,255,0.35); background: rgba(74,158,255,0.07);
+  color: #ddeeff; outline: none; font-family: inherit; transition: border 0.2s; }
+.inp-group input:focus { border-color: #4a9eff; }
+.inp-group input::placeholder { color: #2a4a6a; }
+#enter-btn { width: 100%; padding: 13px; border-radius: 10px; border: none;
+  background: linear-gradient(90deg,#1a4fff,#0099cc); color: #fff;
+  font-size: 15px; font-weight: 600; cursor: pointer; letter-spacing: 1px;
+  transition: all 0.25s; font-family: inherit; margin-top: 6px; }
+#enter-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(26,79,255,0.4); }
+
+/* ── DIRECTORY ── */
+#directory-screen { position: fixed; inset: 0; z-index: 190; display: none;
+  background: linear-gradient(135deg,#020815,#050e28); overflow-y: auto; padding: 28px 20px; }
+.dir-header { text-align: center; margin-bottom: 24px; }
+.dir-header h1 { font-size: 26px; font-weight: 800; letter-spacing: 3px;
+  background: linear-gradient(90deg,#4a9eff,#00ffcc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+.dir-header p { color: #4a7aaa; font-size: 13px; margin-top: 5px; }
+#visitor-banner { text-align: center; margin-bottom: 24px;
+  background: rgba(74,158,255,0.07); border: 1px solid rgba(74,158,255,0.2);
+  border-radius: 12px; padding: 11px 20px; color: #7dd3ff; font-size: 14px; }
+#visitor-banner span { color: #00ffcc; font-weight: 700; }
+.dir-top-btns { display: flex; justify-content: center; gap: 12px; margin-bottom: 24px; }
+.dir-top-btns button { padding: 10px 22px; border-radius: 10px; border: none;
+  font-size: 13px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+#dir-enter-world-btn { background: linear-gradient(90deg,#1a4fff,#0099cc); color: #fff; }
+#dir-enter-world-btn:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(26,79,255,0.4); }
+#dir-quit-btn { background: rgba(255,40,80,0.12); color: #ff4466; border: 1px solid rgba(255,40,80,0.3) !important; }
+#dir-quit-btn:hover { background: rgba(255,40,80,0.25); }
+.dir-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(270px,1fr)); gap: 16px; max-width: 980px; margin: 0 auto; }
+.emp-card { background: rgba(10,20,50,0.85); border: 1px solid rgba(74,158,255,0.2);
+  border-radius: 16px; padding: 20px; cursor: pointer; transition: all 0.25s; position: relative; overflow: hidden; }
+.emp-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: linear-gradient(90deg,var(--ac),transparent); }
+.emp-card:hover { border-color: var(--ac); transform: translateY(-4px); box-shadow: 0 8px 28px rgba(0,0,0,0.4); }
+.emp-av { width: 52px; height: 52px; border-radius: 50%; margin-bottom: 12px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
+.emp-nm { font-size: 15px; font-weight: 700; color: #ddeeff; margin-bottom: 3px; }
+.emp-badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 11px;
+  font-weight: 600; margin-bottom: 8px; border: 1px solid; }
+.emp-dept { font-size: 11px; color: #4a7aaa; margin-bottom: 8px; }
+.emp-bio { font-size: 12px; color: #5588aa; line-height: 1.55; }
+.talk-btn { margin-top: 12px; width: 100%; padding: 9px; border-radius: 8px;
+  border: 1px solid; font-size: 13px; font-weight: 600; cursor: pointer;
+  transition: all 0.2s; font-family: inherit; }
+
+/* ── 3D WORLD ── */
+#world-wrap { width: 100vw; height: 100vh; display: none; position: relative; }
+#hud { position: absolute; top: 14px; left: 14px; background: rgba(4,10,28,0.88);
+  color: #e0e8ff; padding: 12px 16px; border-radius: 12px;
+  border: 1px solid rgba(74,158,255,0.22); font-size: 12px; line-height: 1.9; max-width: 210px; }
+#hud h3 { font-size: 13px; color: #7dd3ff; margin-bottom: 3px; }
+#hud p { color: #6a8aaa; }
+#hud-visitor { color: #00ffcc; font-size: 11px; margin-top: 6px; }
+#visitor-tag { position: absolute; top: 14px; right: 14px;
+  background: rgba(4,10,28,0.88); padding: 9px 15px; border-radius: 10px;
+  border: 1px solid rgba(74,158,255,0.22); font-size: 13px; color: #7dd3ff; }
+#visitor-tag span { color: #00ffcc; font-weight: 700; }
+/* World nav btns */
+#world-nav { position: absolute; bottom: 16px; right: 16px; display: flex; flex-direction: column; gap: 8px; }
+.wnav-btn { padding: 9px 18px; border-radius: 10px; border: none; font-size: 13px;
+  font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+#wnav-dir { background: rgba(74,158,255,0.12); color: #7dd3ff; border: 1px solid rgba(74,158,255,0.3) !important; }
+#wnav-dir:hover { background: rgba(74,158,255,0.25); }
+#wnav-quit { background: rgba(255,40,80,0.12); color: #ff4466; border: 1px solid rgba(255,40,80,0.3) !important; }
+#wnav-quit:hover { background: rgba(255,40,80,0.25); }
+
+/* ── PROFILE PANEL ── */
+#profile-panel { position: absolute; top: 50%; left: 14px; transform: translateY(-50%);
+  background: rgba(4,10,28,0.94); border: 1px solid rgba(74,158,255,0.25);
+  border-radius: 16px; padding: 18px; width: 210px; display: none;
+  box-shadow: 0 0 28px rgba(74,158,255,0.1); }
+#pp-av { width: 56px; height: 56px; border-radius: 50%; margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: bold; }
+#pp-name { text-align: center; font-size: 14px; font-weight: 700; color: #ddeeff; margin-bottom: 4px; }
+#pp-badge { text-align: center; margin-bottom: 5px; }
+#pp-badge span { display: inline-block; padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; border: 1px solid rgba(74,158,255,0.4); color: #7dd3ff; }
+#pp-dept { text-align: center; font-size: 11px; color: #4a7aaa; margin-bottom: 9px; }
+#pp-bio { font-size: 11px; color: #5588aa; line-height: 1.55;
+  border-top: 1px solid rgba(74,158,255,0.12); padding-top: 9px; }
+
+/* ── DIALOGUE ── */
+#dialogue-box { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+  background: rgba(3,7,22,0.97); color: #ddeeff; padding: 18px 20px;
+  border-radius: 16px; max-width: 640px; width: 93%; display: none;
+  border: 1px solid rgba(74,158,255,0.32); box-shadow: 0 0 30px rgba(58,127,255,0.18); }
+#dlg-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+#dlg-av { width: 40px; height: 40px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: bold; }
+#dlg-name { font-size: 14px; font-weight: 700; color: #ddeeff; }
+#dlg-pos { font-size: 11px; color: #4a9eff; margin-top: 2px; }
+/* Dialogue nav */
+#dlg-nav { display: flex; gap: 8px; margin-bottom: 12px; }
+.dnav-btn { padding: 6px 13px; border-radius: 8px; border: none; font-size: 12px;
+  font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+#dnav-dir { background: rgba(74,158,255,0.1); color: #7dd3ff; border: 1px solid rgba(74,158,255,0.3) !important; }
+#dnav-dir:hover { background: rgba(74,158,255,0.22); }
+#dnav-quit { background: rgba(255,40,80,0.1); color: #ff4466; border: 1px solid rgba(255,40,80,0.25) !important; }
+#dnav-quit:hover { background: rgba(255,40,80,0.22); }
+#dlg-content { font-size: 13px; line-height: 1.7; max-height: 175px; overflow-y: auto;
+  color: #cce0ff; margin-bottom: 10px; padding-right: 4px; }
+#dlg-content::-webkit-scrollbar { width: 3px; }
+#dlg-content::-webkit-scrollbar-thumb { background: rgba(74,158,255,0.3); border-radius: 3px; }
+.dlg-opt { background: rgba(58,127,255,0.08); border: 1px solid rgba(58,127,255,0.28);
+  padding: 8px 13px; margin: 5px 0; border-radius: 8px; cursor: pointer;
+  font-size: 12px; color: #aac8ff; transition: all 0.2s; }
+.dlg-opt:hover { background: rgba(58,127,255,0.22); color: #fff; transform: translateX(4px); }
+
+/* ── INPUT ROW ── */
+#input-row { display: flex; gap: 8px; margin-top: 10px; border-top: 1px solid rgba(74,158,255,0.14); padding-top: 10px; align-items: center; }
+#custom-q-input { flex: 1; padding: 8px 12px; border-radius: 8px; font-size: 13px;
+  border: 1px solid rgba(74,158,255,0.32); background: rgba(74,158,255,0.07);
+  color: #ddeeff; outline: none; font-family: inherit; }
+#custom-q-input:focus { border-color: #4a9eff; }
+#custom-q-input::placeholder { color: #2a4a6a; }
+#send-btn { padding: 8px 14px; border-radius: 8px; border: none; background: #1a4fff;
+  color: #fff; font-size: 13px; cursor: pointer; font-family: inherit; transition: all 0.2s; white-space: nowrap; }
+#send-btn:hover { background: #2a5fff; }
+#send-btn:disabled { background: #1a2a44; cursor: not-allowed; }
+
+/* ── MIC BUTTON ── */
+#mic-btn { width: 38px; height: 38px; border-radius: 50%; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 17px;
+  transition: all 0.2s; flex-shrink: 0; position: relative; }
+#mic-btn.idle { background: rgba(74,158,255,0.12); border: 1px solid rgba(74,158,255,0.35) !important; }
+#mic-btn.idle:hover { background: rgba(74,158,255,0.25); }
+#mic-btn.listening { background: rgba(255,60,60,0.2); border: 1px solid rgba(255,60,60,0.6) !important; animation: pulse 1s infinite; }
+#mic-btn.speaking { background: rgba(0,255,180,0.15); border: 1px solid rgba(0,255,180,0.5) !important; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(255,60,60,0.4)} 50%{box-shadow:0 0 0 8px rgba(255,60,60,0)} }
+
+/* ── VOICE STATUS BAR ── */
+#voice-status { display: none; align-items: center; gap: 8px; margin-top: 8px;
+  padding: 7px 12px; border-radius: 8px; font-size: 12px;
+  background: rgba(74,158,255,0.07); border: 1px solid rgba(74,158,255,0.2); }
+#voice-status.listening { background: rgba(255,60,60,0.08); border-color: rgba(255,60,60,0.3); color: #ff6666; }
+#voice-status.speaking { background: rgba(0,255,180,0.07); border-color: rgba(0,255,180,0.3); color: #00ffcc; }
+.vs-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.listening .vs-dot { background: #ff4444; animation: pulse 0.8s infinite; }
+.speaking .vs-dot { background: #00ffcc; animation: pulse 0.8s infinite; }
+#stop-speak-btn { margin-left: auto; padding: 3px 10px; border-radius: 6px; border: none;
+  background: rgba(255,60,60,0.18); color: #ff6666; font-size: 11px; cursor: pointer;
+  font-family: inherit; display: none; }
+#stop-speak-btn:hover { background: rgba(255,60,60,0.35); }
+
+.spinner { display: inline-block; width: 13px; height: 13px;
+  border: 2px solid rgba(74,158,255,0.2); border-top-color: #4a9eff;
+  border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
-#interact-prompt {
-  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
-  background: rgba(10,20,60,0.88); color: #7dd3ff; padding: 8px 20px;
-  border-radius: 20px; font-size: 13px; display: none; pointer-events: none;
-  border: 1px solid rgba(58,127,255,0.4);
-}
-.float-txt {
-  position: absolute; font-size: 22px; font-weight: bold;
-  pointer-events: none; animation: floatUp 2s ease-out forwards;
-}
+
+#interact-prompt { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  background: rgba(4,10,28,0.92); color: #7dd3ff; padding: 10px 22px;
+  border-radius: 22px; font-size: 13px; display: none; pointer-events: none;
+  border: 1px solid rgba(74,158,255,0.35); text-align: center; }
+#prompt-name { color: #00ffcc; font-weight: 700; display: block; font-size: 15px; margin-bottom: 2px; }
+#prompt-role { color: #4a9eff; font-size: 11px; display: block; margin-bottom: 4px; }
+
+.float-txt { position: absolute; font-size: 20px; pointer-events: none; animation: floatUp 2s ease-out forwards; }
 @keyframes floatUp { 0%{opacity:1;transform:translateY(0)} 100%{opacity:0;transform:translateY(-80px)} }
+
+/* ── CONFIRM QUIT MODAL ── */
+#quit-modal { position: fixed; inset: 0; z-index: 300; display: none;
+  background: rgba(2,8,21,0.85); align-items: center; justify-content: center; }
+#quit-modal.show { display: flex; }
+.qm-card { background: rgba(8,16,40,0.98); border: 1px solid rgba(74,158,255,0.3);
+  border-radius: 18px; padding: 34px 38px; text-align: center; max-width: 360px;
+  box-shadow: 0 0 50px rgba(74,158,255,0.15); }
+.qm-card h3 { color: #7dd3ff; font-size: 20px; margin-bottom: 10px; }
+.qm-card p { color: #5588aa; font-size: 13px; margin-bottom: 24px; line-height: 1.6; }
+.qm-btns { display: flex; gap: 12px; justify-content: center; }
+.qm-btns button { padding: 11px 24px; border-radius: 10px; border: none;
+  font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.2s; }
+#qm-cancel { background: rgba(74,158,255,0.1); color: #7dd3ff; border: 1px solid rgba(74,158,255,0.3) !important; }
+#qm-cancel:hover { background: rgba(74,158,255,0.22); }
+#qm-confirm { background: linear-gradient(90deg,#cc1133,#880022); color: #fff; }
+#qm-confirm:hover { transform: translateY(-2px); box-shadow: 0 4px 14px rgba(200,20,50,0.4); }
 </style>
 </head>
 <body>
-<div id="canvas-container"></div>
-<div id="ui-overlay">
-  <h2>🥽 Altie Reality HQ</h2>
-  <p>Jaipur, India · Metaverse Co.</p><br>
-  <p>WASD — Move</p>
-  <p>Arrow Keys — Look</p>
-  <p>Mouse drag — Look</p>
-  <p>E — Talk</p>
-  <p>Space — Dance</p>
-  <p>ESC — Close dialog</p>
-</div>
-<div id="compass">🧭 AR/VR Lab · Jaipur</div>
-<div id="dialogue-box">
-  <div id="dialogue-name"></div>
-  <div id="dialogue-content"></div>
-  <div id="dialogue-options"></div>
-  <div id="custom-q-wrap">
-    <div id="custom-q-label">— or type your own question —</div>
-    <input id="custom-q-input" type="text" maxlength="200" placeholder="Ask about AR, VR, metaverse, their work...">
-    <button id="custom-q-btn">Ask →</button>
+
+<!-- WELCOME -->
+<div id="welcome-screen">
+  <div style="text-align:center;margin-bottom:28px">
+    <div class="logo-title">ALTIE REALITY</div>
+    <div class="logo-sub">A METAVERSE COMPANY · JAIPUR, INDIA</div>
+  </div>
+  <div class="welcome-card">
+    <h2>👋 Welcome to Altie Reality HQ</h2>
+    <p>Enter your details to step into our metaverse office</p>
+    <div class="inp-group"><label>Your Name</label>
+      <input id="inp-name" type="text" placeholder="e.g. Princi Sharma" maxlength="40"></div>
+    <div class="inp-group"><label>Your Role / Company (optional)</label>
+      <input id="inp-role" type="text" placeholder="e.g. Designer at XYZ Co." maxlength="60"></div>
+    <button id="enter-btn">Enter the Metaverse →</button>
   </div>
 </div>
-<div id="interact-prompt"></div>
+
+<!-- DIRECTORY -->
+<div id="directory-screen">
+  <div class="dir-header">
+    <h1>🥽 ALTIE REALITY HQ</h1>
+    <p>Choose a team member to start a conversation</p>
+  </div>
+  <div id="visitor-banner">Welcome, <span id="vis-name-disp"></span>! Pick anyone below to chat.</div>
+  <div class="dir-top-btns">
+    <button class="wnav-btn" id="dir-enter-world-btn">🌐 Enter 3D World</button>
+    <button class="wnav-btn" id="dir-quit-btn">✕ Exit Metaverse</button>
+  </div>
+  <div class="dir-grid" id="dir-grid"></div>
+</div>
+
+<!-- 3D WORLD -->
+<div id="world-wrap">
+  <div id="hud">
+    <h3>🥽 Altie Reality HQ</h3>
+    <p>WASD — Move</p>
+    <p>Arrow Keys / Mouse — Look</p>
+    <p>E — Talk to nearby</p>
+    <p>Space — Dance</p>
+    <div id="hud-visitor"></div>
+  </div>
+  <div id="visitor-tag">Visiting as <span id="vtag-name"></span></div>
+  <div id="world-nav">
+    <button class="wnav-btn" id="wnav-dir">👥 Team Directory</button>
+    <button class="wnav-btn" id="wnav-quit">✕ Exit Metaverse</button>
+  </div>
+
+  <!-- Profile panel -->
+  <div id="profile-panel">
+    <div id="pp-av"></div>
+    <div id="pp-name"></div>
+    <div id="pp-badge"><span id="pp-role"></span></div>
+    <div id="pp-dept"></div>
+    <div id="pp-bio"></div>
+  </div>
+
+  <!-- Dialogue -->
+  <div id="dialogue-box">
+    <div id="dlg-header">
+      <div id="dlg-av"></div>
+      <div><div id="dlg-name"></div><div id="dlg-pos"></div></div>
+    </div>
+    <!-- Navigation inside dialog -->
+    <div id="dlg-nav">
+      <button class="dnav-btn" id="dnav-dir">👥 Back to Directory</button>
+      <button class="dnav-btn" id="dnav-quit">✕ Exit Metaverse</button>
+    </div>
+    <div id="dlg-content"></div>
+    <div id="dlg-options"></div>
+    <!-- Input row -->
+    <div id="input-row">
+      <input id="custom-q-input" type="text" maxlength="220" placeholder="Type your question…">
+      <button id="mic-btn" class="idle" title="Hold to speak">🎤</button>
+      <button id="send-btn">Send</button>
+    </div>
+    <!-- Voice status -->
+    <div id="voice-status">
+      <div class="vs-dot"></div>
+      <span id="vs-text">Listening…</span>
+      <button id="stop-speak-btn">⏹ Stop</button>
+    </div>
+  </div>
+
+  <div id="interact-prompt">
+    <span id="prompt-name"></span>
+    <span id="prompt-role"></span>
+    Press E to talk
+  </div>
+</div>
+
+<!-- Quit Modal -->
+<div id="quit-modal">
+  <div class="qm-card">
+    <h3>👋 Leave Metaverse?</h3>
+    <p>Are you sure you want to exit the Altie Reality metaverse? You'll return to the welcome screen.</p>
+    <div class="qm-btns">
+      <button id="qm-cancel">Stay</button>
+      <button id="qm-confirm">Yes, Exit</button>
+    </div>
+  </div>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
-// ── SCENE SETUP ──────────────────────────────────────────────────────────────
-var scene = new THREE.Scene();
-scene.background = new THREE.Color(0x050a1a);
-scene.fog = new THREE.FogExp2(0x050a1a, 0.028);
-
-var camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.1, 200);
-camera.position.set(0, 1.6, 9);
-
-var renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-document.getElementById('canvas-container').appendChild(renderer.domElement);
-
-// ── LIGHTING ─────────────────────────────────────────────────────────────────
-scene.add(new THREE.AmbientLight(0x0a1a2f, 1.4));
-var sun = new THREE.DirectionalLight(0x4488ff, 0.6);
-sun.position.set(5, 12, 8); sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-scene.add(sun);
-
-var accentData = [[-8,3,-8,0x00ffcc],[8,3,-8,0xff00aa],[0,3,10,0x4488ff]];
-for (var i = 0; i < accentData.length; i++) {
-  var ad = accentData[i];
-  var pl = new THREE.PointLight(ad[3], 1.4, 22);
-  pl.position.set(ad[0], ad[1], ad[2]);
-  scene.add(pl);
-}
-
-// ── MATERIALS ────────────────────────────────────────────────────────────────
-function mat(c, r, m) {
-  r = r === undefined ? 0.7 : r;
-  m = m === undefined ? 0 : m;
-  return new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m });
-}
-
-// ── FLOOR / GRID ─────────────────────────────────────────────────────────────
-var floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 50), mat(0x060a18, 0.95));
-floor.rotation.x = -Math.PI / 2; floor.position.y = 0; floor.receiveShadow = true;
-scene.add(floor);
-var grid = new THREE.GridHelper(50, 50, 0x1a3a6f, 0x0d1e3a);
-grid.position.y = 0.02; scene.add(grid);
-
-// ── WALLS ────────────────────────────────────────────────────────────────────
-var wm = mat(0x080c20, 0.95);
-function addWall(w, h, d, x, y, z, ry) {
-  var mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), wm);
-  mesh.position.set(x, y, z);
-  if (ry) mesh.rotation.y = ry;
-  mesh.receiveShadow = true;
-  scene.add(mesh);
-}
-addWall(50, 10, 0.3, 0, 5, -20);
-addWall(0.3, 10, 50, -25, 5, 0);
-addWall(0.3, 10, 50, 25, 5, 0);
-addWall(50, 0.2, 50, 0, 10, 0);
-
-// Glowing floor strips along walls
-var glowMat = new THREE.MeshStandardMaterial({ color: 0x3a7fff, emissive: 0x1a4fff, emissiveIntensity: 2 });
-var gs1 = new THREE.Mesh(new THREE.BoxGeometry(48, 0.05, 0.05), glowMat);
-gs1.position.set(0, 0.1, -19.8); scene.add(gs1);
-var gs2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 48), glowMat);
-gs2.position.set(-24.9, 0.1, 0); scene.add(gs2);
-var gs3 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.1, 48), glowMat);
-gs3.position.set(24.9, 0.1, 0); scene.add(gs3);
-
-// ── COMPANY LOGO ─────────────────────────────────────────────────────────────
-var lc = document.createElement('canvas');
-lc.width = 512; lc.height = 128;
-var lctx = lc.getContext('2d');
-lctx.fillStyle = '#050a1a'; lctx.fillRect(0, 0, 512, 128);
-lctx.font = 'bold 50px Arial'; lctx.fillStyle = '#7dd3ff';
-lctx.textAlign = 'center'; lctx.fillText('ALTIE REALITY', 256, 62);
-lctx.font = '20px Arial'; lctx.fillStyle = '#4a9eff';
-lctx.fillText('A Metaverse Company  ·  Jaipur, India', 256, 96);
-var logoMesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 2),
-  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(lc), emissive: 0x1a3a6f, emissiveIntensity: 0.5 }));
-logoMesh.position.set(0, 7, -19.7); scene.add(logoMesh);
-
-// ── WHITEBOARD ───────────────────────────────────────────────────────────────
-var wbc = document.createElement('canvas');
-wbc.width = 512; wbc.height = 256;
-var wbctx = wbc.getContext('2d');
-wbctx.fillStyle = '#0a1830'; wbctx.fillRect(0, 0, 512, 256);
-wbctx.strokeStyle = 'rgba(58,127,255,0.4)'; wbctx.lineWidth = 2; wbctx.strokeRect(4, 4, 504, 248);
-wbctx.font = 'bold 22px Arial'; wbctx.fillStyle = '#7dd3ff'; wbctx.textAlign = 'center';
-wbctx.fillText('Metaverse Roadmap', 256, 38);
-var items = [
-  'LearnXR Phase 2 — AI Teacher Avatars',
-  'AR Tourism — Jaipur Heritage Sites',
-  'Real Estate Digital Twins Launch',
-  'Gaming Metaverse Alpha Test',
-  'New VR Headset Integrations'
+// ── EMPLOYEE DATA ───────────────────────────────────────────────────────────
+var EMPS = [
+  { id:'arjun', name:'Arjun Mehta', role:'Unity Developer', position:'Senior XR Developer',
+    dept:'Gaming & VR Development', avatar:'AM', color:'#1a6fff', accentBg:'rgba(26,111,255,0.15)',
+    shirtColor:0x1a6fff, hairColor:0x1a1a1a, pitch:0.95, rate:1.0,
+    bio:'Builds immersive VR gaming environments using Unity. Obsessed with 90fps and clean prefabs.',
+    quirk:'accidentally references Unity docs mid-sentence',
+    x:-9, z:-3,
+    qs:["What's the hardest VR bug you've fixed?","What engine does Altie use?","How do you optimize mobile AR?","What is the Altie gaming project?","How long does a VR scene take to build?"] },
+  { id:'priya', name:'Priya Sharma', role:'Blender Artist', position:'3D Content Lead',
+    dept:'Content Creation & Design', avatar:'PS', color:'#aa44ff', accentBg:'rgba(170,68,255,0.15)',
+    shirtColor:0xaa44ff, hairColor:0x4a1a8a, pitch:1.15, rate:1.0,
+    bio:'Crafts stunning 3D assets and environments for Altie\'s metaverse projects. Polygon perfectionist.',
+    quirk:'measures everything in polygon counts',
+    x:-3, z:-3,
+    qs:["What tools do you use for 3D modeling?","How do you model Jaipur landmarks?","Hardest 3D asset you've built?","How do you keep VR file sizes small?","Cycles or EEVEE?"] },
+  { id:'rahul', name:'Rahul Verma', role:'AR/VR Engineer', position:'XR Systems Engineer',
+    dept:'XR Engineering', avatar:'RV', color:'#ff6622', accentBg:'rgba(255,102,34,0.15)',
+    shirtColor:0xff6622, hairColor:0x3a2010, pitch:0.9, rate:1.0,
+    bio:'Engineers the AR/VR pipeline — SDK integration, spatial mapping, real-time rendering.',
+    quirk:'evaluates real life in milliseconds of latency',
+    x:3, z:-3,
+    qs:["What's acceptable AR latency?","WebXR vs native apps?","How do you handle motion sickness?","Best XR headset right now?","How does spatial anchoring work?"] },
+  { id:'neha', name:'Neha Joshi', role:'LearnXR Lead', position:'Head of Education Product',
+    dept:'Education / LearnXR Platform', avatar:'NJ', color:'#22cc88', accentBg:'rgba(34,204,136,0.15)',
+    shirtColor:0x22cc88, hairColor:0x2a1a0a, pitch:1.1, rate:1.0,
+    bio:'Leads Altie\'s LearnXR platform — making classrooms immersive across India with AI-powered XR.',
+    quirk:'frames every conversation as a lesson with learning objectives',
+    x:9, z:-3,
+    qs:["How does LearnXR work?","Can VR improve learning outcomes?","What subjects work best in XR?","How do rural schools access LearnXR?","What's the cost for schools?"] },
+  { id:'vikram', name:'Vikram Singh', role:'Sales & BD', position:'Business Development Manager',
+    dept:'Sales & Partnerships', avatar:'VS', color:'#ff2277', accentBg:'rgba(255,34,119,0.15)',
+    shirtColor:0xff2277, hairColor:0x1a0a0a, pitch:0.88, rate:1.05,
+    bio:'Drives partnerships in real estate, tourism and enterprise. Has pitched the metaverse to everyone.',
+    quirk:'pitches the metaverse to literally everyone he meets',
+    x:-9, z:6,
+    qs:["What industries does Altie serve?","How do you pitch metaverse to skeptics?","Real estate or tourism — which is hotter?","How does Altie find clients?","What's Altie's biggest deal?"] },
+  { id:'kavya', name:'Kavya Patel', role:'Product Manager', position:'Senior Product Manager',
+    dept:'Product Strategy', avatar:'KP', color:'#ffcc00', accentBg:'rgba(255,204,0,0.15)',
+    shirtColor:0xffcc00, hairColor:0x3a2a00, pitch:1.05, rate:0.98,
+    bio:'Shapes Altie\'s product roadmap across gaming, education, real estate and tourism verticals.',
+    quirk:'cannot resist making roadmaps for absolutely everything',
+    x:9, z:6,
+    qs:["What's on Altie's product roadmap?","How do you prioritize features?","How do you test VR products?","What's next for Altie Reality?","How does the team decide what to build?"] }
 ];
-for (var wi = 0; wi < items.length; wi++) {
-  wbctx.font = '15px Arial'; wbctx.fillStyle = '#aac8ff';
-  wbctx.fillText(items[wi], 256, 72 + wi * 36);
-}
-var wbMesh = new THREE.Mesh(new THREE.PlaneGeometry(5, 2.5),
-  new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(wbc), emissive: 0x0a1830, emissiveIntensity: 0.3 }));
-wbMesh.position.set(-10, 4.5, -19.7); scene.add(wbMesh);
 
-// ── DESKS ────────────────────────────────────────────────────────────────────
-var deskMat = mat(0x1a1a2e, 0.5, 0.3);
-var metalMat = mat(0x222244, 0.3, 0.8);
-var screenMat = new THREE.MeshStandardMaterial({ color: 0x0a2a4a, emissive: 0x0a2a4a, emissiveIntensity: 0.8 });
-
-function makeDesk(x, z) {
-  var g = new THREE.Group();
-  var top = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.08, 1.2), deskMat);
-  top.position.y = 0.74; top.castShadow = true; g.add(top);
-  var legPos = [[-1.1,0.37,-0.5],[1.1,0.37,-0.5],[-1.1,0.37,0.5],[1.1,0.37,0.5]];
-  for (var li = 0; li < legPos.length; li++) {
-    var leg = new THREE.Mesh(new THREE.BoxGeometry(0.06,0.74,0.06), metalMat);
-    leg.position.set(legPos[li][0], legPos[li][1], legPos[li][2]); g.add(leg);
-  }
-  var mbase = new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.04,10), metalMat);
-  mbase.position.set(0,0.8,0); g.add(mbase);
-  var mstand = new THREE.Mesh(new THREE.BoxGeometry(0.04,0.24,0.04), metalMat);
-  mstand.position.set(0,0.93,0); g.add(mstand);
-  var mscreen = new THREE.Mesh(new THREE.BoxGeometry(1.1,0.62,0.04), screenMat);
-  mscreen.position.set(0,1.22,0); g.add(mscreen);
-  var kb = new THREE.Mesh(new THREE.BoxGeometry(0.48,0.02,0.17), mat(0x111122));
-  kb.position.set(0,0.79,0.32); g.add(kb);
-  var seat = new THREE.Mesh(new THREE.BoxGeometry(0.54,0.06,0.54), mat(0x111133));
-  seat.position.set(0,0.47,0.9); g.add(seat);
-  var back = new THREE.Mesh(new THREE.BoxGeometry(0.54,0.54,0.06), mat(0x111133));
-  back.position.set(0,0.74,1.12); g.add(back);
-  g.position.set(x, 0, z);
-  scene.add(g);
-}
-makeDesk(-9,-8); makeDesk(-3,-8); makeDesk(3,-8); makeDesk(9,-8);
-makeDesk(-9,2); makeDesk(9,2);
-
-// ── PLANTS ───────────────────────────────────────────────────────────────────
-var plantPos = [[-20,-15],[20,-15],[-20,8],[20,8]];
-for (var pi = 0; pi < plantPos.length; pi++) {
-  var px = plantPos[pi][0], pz = plantPos[pi][1];
-  var pot = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.25,0.45,8), mat(0x4a2a10));
-  pot.position.set(px, 0.22, pz); scene.add(pot);
-  var leaves = new THREE.Mesh(new THREE.SphereGeometry(0.65,7,6), mat(0x1a5a2a));
-  leaves.position.set(px, 1.1, pz); scene.add(leaves);
-}
-
-// ── ROOMBA ───────────────────────────────────────────────────────────────────
-var roomba = new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.1,16),
-  new THREE.MeshStandardMaterial({ color: 0x0055ff, emissive: 0x001155, emissiveIntensity: 0.5 }));
-roomba.position.set(5, 0.05, 5);
-var rbVel = new THREE.Vector3(0.04, 0, 0.04);
-scene.add(roomba);
-var rbDot = new THREE.Mesh(new THREE.CircleGeometry(0.08,8),
-  new THREE.MeshStandardMaterial({ color: 0x00ffff, emissive: 0x00ffff, emissiveIntensity: 2 }));
-rbDot.rotation.x = -Math.PI / 2; rbDot.position.set(5, 0.12, 5);
-scene.add(rbDot);
-
-// ── CHARACTERS ───────────────────────────────────────────────────────────────
-var chars = [];
-
-function makeNameTag(name, role, colorHex) {
-  var c = document.createElement('canvas');
-  c.width = 280; c.height = 70;
-  var ctx = c.getContext('2d');
-  ctx.fillStyle = 'rgba(8,14,40,0.92)';
-  ctx.fillRect(0, 0, 280, 70);
-  ctx.strokeStyle = '#' + colorHex.toString(16).padStart(6,'0');
-  ctx.lineWidth = 1.5; ctx.strokeRect(2, 2, 276, 66);
-  ctx.font = 'bold 18px Arial'; ctx.fillStyle = '#ddeeff';
-  ctx.textAlign = 'center'; ctx.fillText(name, 140, 27);
-  ctx.font = '13px Arial'; ctx.fillStyle = '#7799cc';
-  ctx.fillText(role, 140, 50);
-  var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) }));
-  sp.scale.set(2.2, 0.55, 1); sp.position.y = 2.0;
-  return sp;
-}
-
-function makeChar(name, role, x, z, shirtColor, hairColor, data) {
-  var g = new THREE.Group();
-  var skinMat = mat(0xffdbac, 0.8);
-  var shirtMat = mat(shirtColor, 0.8);
-  var pantMat = mat(0x1a1a3a, 0.9);
-  var hairMat = mat(hairColor, 0.9);
-
-  var torso = new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,0.75,8), shirtMat);
-  torso.position.y = 0.65; torso.castShadow = true; g.add(torso);
-
-  var lArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6), shirtMat);
-  lArm.position.set(-0.3, 0.68, 0); lArm.rotation.z = 0.3; g.add(lArm);
-  var rArm = new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6), shirtMat);
-  rArm.position.set(0.3, 0.68, 0); rArm.rotation.z = -0.3; g.add(rArm);
-
-  var lLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.72,6), pantMat);
-  lLeg.position.set(-0.13, 0.35, 0); g.add(lLeg);
-  var rLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.72,6), pantMat);
-  rLeg.position.set(0.13, 0.35, 0); g.add(rLeg);
-
-  var head = new THREE.Mesh(new THREE.SphereGeometry(0.23,10,8), skinMat);
-  head.position.y = 1.22; head.castShadow = true; g.add(head);
-  var hair = new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8), hairMat);
-  hair.position.set(0, 1.32, 0); hair.scale.y = 0.55; g.add(hair);
-
-  var eyeGeo = new THREE.SphereGeometry(0.028, 6, 6);
-  var eyeMat = mat(0x000000);
-  var le = new THREE.Mesh(eyeGeo, eyeMat); le.position.set(-0.07,1.22,0.2); g.add(le);
-  var re = new THREE.Mesh(eyeGeo, eyeMat); re.position.set(0.07,1.22,0.2); g.add(re);
-
-  g.add(makeNameTag(name, role, shirtColor));
-  g.position.set(x, 0, z);
-
-  var ud = { name: name, role: role, initPos: new THREE.Vector3(x,0,z),
-    targetPos: new THREE.Vector3(x,0,z), moveTimer: Math.random()*5,
-    dancing: false, tripOdds: 0.0008, history: [],
-    lArm: lArm, rArm: rArm };
-  for (var k in data) ud[k] = data[k];
-  g.userData = ud;
-
-  chars.push(g);
-  scene.add(g);
-  return g;
-}
-
-makeChar('Arjun Mehta','Unity Developer',-9,-3,0x1a6fff,0x1a1a1a,{
-  personality:'Passionate Unity developer who thinks in prefabs and rigidbodies',
-  quirk:'accidentally references Unity documentation mid-sentence',
-  dept:'Gaming & VR Dev',
-  qs:["What's the hardest VR bug you've fixed?","Favorite Unity feature?","How do you optimize mobile AR?","What's the Altier gaming project about?"]
-});
-makeChar('Priya Sharma','Blender Artist',-3,-3,0xaa44ff,0x4a1a8a,{
-  personality:'Creative 3D artist who dreams in polygons and Bezier curves',
-  quirk:'measures everything in polygon counts',
-  dept:'Content Creation',
-  qs:["What's your ideal polygon budget?","Cycles or EEVEE?","How do you model Jaipur landmarks?","Hardest asset you've created?"]
-});
-makeChar('Rahul Verma','AR/VR Engineer',3,-3,0xff6622,0x3a2010,{
-  personality:'XR engineer obsessed with latency and field-of-view math',
-  quirk:'evaluates real life in milliseconds of latency',
-  dept:'XR Engineering',
-  qs:["What's acceptable AR latency?","WebXR vs native apps?","How do you handle motion sickness?","Best XR hardware right now?"]
-});
-makeChar('Neha Joshi','LearnXR Lead',9,-3,0x22cc88,0x2a1a0a,{
-  personality:'EdTech visionary making classrooms immersive across India',
-  quirk:'frames every conversation as a lesson with learning objectives',
-  dept:'Education / LearnXR',
-  qs:["How does LearnXR work?","Can VR improve learning outcomes?","What subjects work best in XR?","How do rural schools access LearnXR?"]
-});
-makeChar('Vikram Singh','Sales & BD',-9,6,0xff2277,0x1a0a0a,{
-  personality:'Enthusiastic BD person who sees every building as a digital twin waiting to happen',
-  quirk:'pitches the metaverse to everyone, including office plants',
-  dept:'Business Development',
-  qs:["What industries buy AR/VR most?","How do you pitch metaverse to skeptics?","Real estate or tourism — which is hotter?","Biggest win you've closed?"]
-});
-makeChar('Kavya Patel','Product Manager',9,6,0xffcc00,0x3a2a00,{
-  personality:'Product strategist balancing user needs with metaverse ambitions',
-  quirk:'cannot resist making roadmaps for absolutely everything',
-  dept:'Product',
-  qs:["How do you prioritize metaverse features?","What's on the Altier roadmap?","How do you test VR products with users?","What's your product philosophy?"]
-});
-
-// ── PLAYER STATE ─────────────────────────────────────────────────────────────
+// ── STATE ───────────────────────────────────────────────────────────────────
+var visitorName = 'Guest', visitorRole = '';
+var worldReady = false;
+var scene, camera, renderer3d;
+var charMeshes = {};
 var keys = {};
-var playerPos = new THREE.Vector3(0, 1.6, 9);
+var playerPos = new THREE.Vector3(0,1.6,10);
 var playerDancing = false;
-var mouseX = 0;
-var nearbyChar = null;
-var activeChar = null;
+var mouseX = 0, nearbyChar = null, activeChar = null;
+var fwdV = new THREE.Vector3(), rgtV = new THREE.Vector3();
 
-// ── DOM REFS ─────────────────────────────────────────────────────────────────
-var dlgBox = document.getElementById('dialogue-box');
-var dlgName = document.getElementById('dialogue-name');
-var dlgContent = document.getElementById('dialogue-content');
-var dlgOptions = document.getElementById('dialogue-options');
-var promptEl = document.getElementById('interact-prompt');
-var qInput = document.getElementById('custom-q-input');
-var qBtn = document.getElementById('custom-q-btn');
+// ── VOICE STATE ─────────────────────────────────────────────────────────────
+var recognition = null;
+var currentUtterance = null;
+var voiceEnabled = false;
+var isSpeaking = false;
+var isListening = false;
 
-// ── FLOATING TEXT ─────────────────────────────────────────────────────────────
-function floatText(txt, worldPos) {
-  var v = worldPos.clone().project(camera);
-  var el = document.createElement('div');
-  el.className = 'float-txt';
-  el.textContent = txt;
-  el.style.left = ((v.x * 0.5 + 0.5) * window.innerWidth) + 'px';
-  el.style.top = ((-v.y * 0.5 + 0.5) * window.innerHeight) + 'px';
-  document.body.appendChild(el);
-  setTimeout(function() { el.parentNode && el.parentNode.removeChild(el); }, 2000);
+// ── SPEECH SYNTHESIS SETUP ──────────────────────────────────────────────────
+function initVoice() {
+  if (!('speechSynthesis' in window)) return;
+  voiceEnabled = true;
+  if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SR();
+    recognition.lang = 'en-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = function(e) {
+      var transcript = e.results[0][0].transcript;
+      document.getElementById('custom-q-input').value = transcript;
+      stopListening();
+      askChar(transcript);
+      document.getElementById('custom-q-input').value = '';
+    };
+    recognition.onerror = function() { stopListening(); };
+    recognition.onend = function() { if (isListening) stopListening(); };
+  }
 }
 
-// ── INPUT HANDLERS ────────────────────────────────────────────────────────────
-document.addEventListener('keydown', function(e) {
-  if (document.activeElement === qInput) {
-    if (e.key === 'Escape') closeDlg();
-    if (e.key === 'Enter') sendCustomQ();
-    return;
+function startListening() {
+  if (!recognition) { alert('Voice recognition not supported in your browser. Try Chrome.'); return; }
+  if (isSpeaking) stopSpeaking();
+  isListening = true;
+  setMicState('listening');
+  showVoiceStatus('listening','Listening… speak your question');
+  try { recognition.start(); } catch(e) { stopListening(); }
+}
+
+function stopListening() {
+  isListening = false;
+  setMicState('idle');
+  hideVoiceStatus();
+  try { if (recognition) recognition.stop(); } catch(e) {}
+}
+
+function speakText(text, emp) {
+  if (!voiceEnabled) return;
+  stopSpeaking();
+  var clean = text.replace(/<[^>]*>/g,'').replace(/[*_~`]/g,'');
+  currentUtterance = new SpeechSynthesisUtterance(clean);
+  currentUtterance.pitch = emp ? emp.pitch : 1;
+  currentUtterance.rate = emp ? emp.rate : 1;
+  currentUtterance.lang = 'en-IN';
+  // Try to pick a good voice
+  var voices = window.speechSynthesis.getVoices();
+  var enVoices = voices.filter(function(v){ return v.lang.indexOf('en') === 0; });
+  if (enVoices.length > 0) {
+    var idx = emp ? (EMPS.indexOf(emp) % enVoices.length) : 0;
+    currentUtterance.voice = enVoices[idx];
   }
-  keys[e.key.toLowerCase()] = true;
-  keys[e.key] = true;
-  if (e.key === 'ArrowUp' || e.key === 'ArrowDown' || e.key === 'ArrowLeft' || e.key === 'ArrowRight' || e.key === ' ') {
-    e.preventDefault();
-  }
-  if (e.key.toLowerCase() === 'e' && nearbyChar && dlgBox.style.display !== 'block') {
-    openDlg(nearbyChar);
-  }
-  if (e.key === ' ' && dlgBox.style.display !== 'block') {
-    playerDancing = true;
-    floatText('💃🕺', playerPos);
-  }
-  if (e.key === 'Escape') closeDlg();
+  isSpeaking = true;
+  setMicState('speaking');
+  showVoiceStatus('speaking', emp ? emp.name + ' is speaking…' : 'Speaking…', true);
+  currentUtterance.onend = function() { isSpeaking = false; setMicState('idle'); hideVoiceStatus(); };
+  currentUtterance.onerror = function() { isSpeaking = false; setMicState('idle'); hideVoiceStatus(); };
+  window.speechSynthesis.speak(currentUtterance);
+}
+
+function stopSpeaking() {
+  if (window.speechSynthesis) window.speechSynthesis.cancel();
+  isSpeaking = false;
+  currentUtterance = null;
+  setMicState('idle');
+  hideVoiceStatus();
+}
+
+function setMicState(state) {
+  var btn = document.getElementById('mic-btn');
+  btn.className = state;
+  if (state === 'listening') btn.textContent = '🔴';
+  else if (state === 'speaking') btn.textContent = '🔊';
+  else btn.textContent = '🎤';
+}
+
+function showVoiceStatus(type, msg, showStop) {
+  var vs = document.getElementById('voice-status');
+  var sb = document.getElementById('stop-speak-btn');
+  vs.style.display = 'flex';
+  vs.className = type;
+  document.getElementById('vs-text').textContent = msg;
+  sb.style.display = showStop ? 'block' : 'none';
+}
+
+function hideVoiceStatus() {
+  document.getElementById('voice-status').style.display = 'none';
+}
+
+// ── WELCOME ─────────────────────────────────────────────────────────────────
+document.getElementById('enter-btn').addEventListener('click', function() {
+  var n = document.getElementById('inp-name').value.trim();
+  if (!n) { document.getElementById('inp-name').focus(); return; }
+  visitorName = n;
+  visitorRole = document.getElementById('inp-role').value.trim();
+  document.getElementById('welcome-screen').style.display = 'none';
+  initVoice();
+  showDirectory();
+});
+document.getElementById('inp-name').addEventListener('keypress', function(e) { if(e.key==='Enter') document.getElementById('enter-btn').click(); });
+
+// ── QUIT MODAL ───────────────────────────────────────────────────────────────
+var quitModal = document.getElementById('quit-modal');
+function showQuitModal() {
+  stopSpeaking();
+  quitModal.classList.add('show');
+}
+document.getElementById('qm-cancel').addEventListener('click', function() { quitModal.classList.remove('show'); });
+document.getElementById('qm-confirm').addEventListener('click', function() {
+  quitModal.classList.remove('show');
+  stopSpeaking();
+  // Reset everything
+  document.getElementById('world-wrap').style.display = 'none';
+  document.getElementById('directory-screen').style.display = 'none';
+  document.getElementById('dialogue-box').style.display = 'none';
+  document.getElementById('profile-panel').style.display = 'none';
+  activeChar = null;
+  document.getElementById('welcome-screen').style.display = 'flex';
+  if (document.exitPointerLock) document.exitPointerLock();
 });
 
-document.addEventListener('keyup', function(e) {
-  keys[e.key.toLowerCase()] = false;
-  keys[e.key] = false;
-  if (e.key === ' ') playerDancing = false;
+// Quit buttons everywhere
+document.getElementById('dir-quit-btn').addEventListener('click', showQuitModal);
+document.getElementById('wnav-quit').addEventListener('click', showQuitModal);
+document.getElementById('dnav-quit').addEventListener('click', showQuitModal);
+document.getElementById('stop-speak-btn').addEventListener('click', stopSpeaking);
+
+// Back to directory buttons
+document.getElementById('dir-enter-world-btn').addEventListener('click', function() {
+  document.getElementById('directory-screen').style.display = 'none';
+  initWorld();
+});
+document.getElementById('wnav-dir').addEventListener('click', function() {
+  closeDlg();
+  document.getElementById('world-wrap').style.display = 'none';
+  showDirectory();
+});
+document.getElementById('dnav-dir').addEventListener('click', function() {
+  closeDlg();
+  showDirectory();
 });
 
-document.addEventListener('mousemove', function(e) {
-  if (document.pointerLockElement === renderer.domElement && dlgBox.style.display !== 'block') {
-    mouseX -= e.movementX * 0.002;
+// ── DIRECTORY ────────────────────────────────────────────────────────────────
+function showDirectory() {
+  stopSpeaking();
+  document.getElementById('directory-screen').style.display = 'block';
+  document.getElementById('vis-name-disp').textContent = visitorName + (visitorRole ? ' ('+visitorRole+')' : '');
+  var grid = document.getElementById('dir-grid');
+  grid.innerHTML = '';
+  for (var i=0; i<EMPS.length; i++) {
+    (function(emp) {
+      var card = document.createElement('div');
+      card.className = 'emp-card';
+      card.style.setProperty('--ac', emp.color);
+      card.innerHTML =
+        '<div class="emp-av" style="background:'+emp.accentBg+';border:2px solid '+emp.color+';color:'+emp.color+'">'+emp.avatar+'</div>'+
+        '<div class="emp-nm">'+emp.name+'</div>'+
+        '<div class="emp-badge" style="color:'+emp.color+';border-color:'+emp.color+';background:'+emp.accentBg+'">'+emp.position+'</div>'+
+        '<div class="emp-dept">📁 '+emp.dept+'</div>'+
+        '<div class="emp-bio">'+emp.bio+'</div>'+
+        '<button class="talk-btn" style="background:'+emp.accentBg+';color:'+emp.color+';border-color:'+emp.color+'">💬 Talk to '+emp.name.split(' ')[0]+' →</button>';
+      function goToEmp() {
+        document.getElementById('directory-screen').style.display = 'none';
+        initWorld();
+        setTimeout(function(){ openDlgById(emp.id); }, 1100);
+      }
+      card.querySelector('.talk-btn').addEventListener('click', function(e){ e.stopPropagation(); goToEmp(); });
+      card.addEventListener('click', goToEmp);
+      grid.appendChild(card);
+    })(EMPS[i]);
   }
-});
+}
 
-renderer.domElement.addEventListener('click', function() {
-  if (dlgBox.style.display !== 'block' && renderer.domElement.requestPointerLock) {
-    renderer.domElement.requestPointerLock();
+// ── WORLD ────────────────────────────────────────────────────────────────────
+function initWorld() {
+  document.getElementById('world-wrap').style.display = 'block';
+  if (worldReady) return;
+  worldReady = true;
+  document.getElementById('vtag-name').textContent = visitorName;
+  document.getElementById('hud-visitor').textContent = '👤 ' + visitorName + (visitorRole ? ' · '+visitorRole : '');
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050a1a);
+  scene.fog = new THREE.FogExp2(0x050a1a, 0.025);
+  camera = new THREE.PerspectiveCamera(72, window.innerWidth/window.innerHeight, 0.1, 200);
+  camera.position.copy(playerPos);
+  renderer3d = new THREE.WebGLRenderer({ antialias: true });
+  renderer3d.setSize(window.innerWidth, window.innerHeight);
+  renderer3d.shadowMap.enabled = true;
+  renderer3d.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.getElementById('world-wrap').insertBefore(renderer3d.domElement, document.getElementById('hud'));
+  buildScene(); buildChars(); setupInput(); loop3d(0);
+}
+
+function buildScene() {
+  scene.add(new THREE.AmbientLight(0x0a1a2f, 1.5));
+  var sun = new THREE.DirectionalLight(0x4488ff, 0.6);
+  sun.position.set(5,12,8); sun.castShadow = true; sun.shadow.mapSize.set(2048,2048); scene.add(sun);
+  var acs = [[-8,3,-8,0x00ffcc],[8,3,-8,0xff00aa],[0,3,10,0x4488ff]];
+  for (var i=0;i<acs.length;i++){var pl=new THREE.PointLight(acs[i][3],1.4,22);pl.position.set(acs[i][0],acs[i][1],acs[i][2]);scene.add(pl);}
+  function m(c,r,mt){return new THREE.MeshStandardMaterial({color:c,roughness:r||0.7,metalness:mt||0});}
+  var fl=new THREE.Mesh(new THREE.PlaneGeometry(50,50),m(0x060a18,0.95));fl.rotation.x=-Math.PI/2;fl.receiveShadow=true;scene.add(fl);
+  scene.add(new THREE.GridHelper(50,50,0x1a3a6f,0x0d1e3a));
+  var wm=m(0x080c20,0.95);
+  function wall(w,h,d,x,y,z){var ms=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),wm);ms.position.set(x,y,z);ms.receiveShadow=true;scene.add(ms);}
+  wall(50,10,0.3,0,5,-20);wall(0.3,10,50,-25,5,0);wall(0.3,10,50,25,5,0);wall(50,0.2,50,0,10,0);
+  var gm=new THREE.MeshStandardMaterial({color:0x3a7fff,emissive:0x1a4fff,emissiveIntensity:2});
+  var g1=new THREE.Mesh(new THREE.BoxGeometry(48,0.06,0.06),gm);g1.position.set(0,0.1,-19.8);scene.add(g1);
+  var g2=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.06,48),gm);g2.position.set(-24.9,0.1,0);scene.add(g2);
+  var g3=g2.clone();g3.position.set(24.9,0.1,0);scene.add(g3);
+  // Logo
+  var lc=document.createElement('canvas');lc.width=512;lc.height=128;
+  var lx=lc.getContext('2d');lx.fillStyle='#050a1a';lx.fillRect(0,0,512,128);
+  lx.font='bold 50px Arial';lx.fillStyle='#7dd3ff';lx.textAlign='center';lx.fillText('ALTIE REALITY',256,62);
+  lx.font='18px Arial';lx.fillStyle='#4a9eff';lx.fillText('A Metaverse Company  ·  Jaipur, India',256,96);
+  var lm=new THREE.Mesh(new THREE.PlaneGeometry(8,2),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(lc),emissive:0x1a3a6f,emissiveIntensity:0.5}));
+  lm.position.set(0,7,-19.7);scene.add(lm);
+  // Whiteboard
+  var wc=document.createElement('canvas');wc.width=512;wc.height=256;
+  var wx=wc.getContext('2d');wx.fillStyle='#0a1830';wx.fillRect(0,0,512,256);
+  wx.strokeStyle='rgba(58,127,255,0.4)';wx.lineWidth=2;wx.strokeRect(4,4,504,248);
+  wx.font='bold 20px Arial';wx.fillStyle='#7dd3ff';wx.textAlign='center';wx.fillText('Altie Reality Roadmap',256,34);
+  var its=['LearnXR Phase 2 — AI Teacher Avatars','AR Tourism — Jaipur Heritage Sites','Real Estate Digital Twins','Gaming Metaverse Alpha','New VR Headset Integrations'];
+  for(var wi=0;wi<its.length;wi++){wx.font='14px Arial';wx.fillStyle='#aac8ff';wx.fillText(its[wi],256,68+wi*36);}
+  var wm2=new THREE.Mesh(new THREE.PlaneGeometry(5,2.5),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(wc),emissive:0x0a1830,emissiveIntensity:0.3}));
+  wm2.position.set(-10,4.5,-19.7);scene.add(wm2);
+  // Desks
+  var dm=m(0x1a1a2e,0.5,0.3),mm2=m(0x222244,0.3,0.8),sm=new THREE.MeshStandardMaterial({color:0x0a2a4a,emissive:0x0a2a4a,emissiveIntensity:0.8});
+  function desk(x,z){var g=new THREE.Group();
+    var tp=new THREE.Mesh(new THREE.BoxGeometry(2.4,0.08,1.2),dm);tp.position.y=0.74;tp.castShadow=true;g.add(tp);
+    var lps=[[-1.1,0.37,-0.5],[1.1,0.37,-0.5],[-1.1,0.37,0.5],[1.1,0.37,0.5]];
+    for(var l=0;l<lps.length;l++){var lg=new THREE.Mesh(new THREE.BoxGeometry(0.06,0.74,0.06),mm2);lg.position.set(lps[l][0],lps[l][1],lps[l][2]);g.add(lg);}
+    var mb=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.11,0.04,10),mm2);mb.position.set(0,0.8,0);g.add(mb);
+    var ms2=new THREE.Mesh(new THREE.BoxGeometry(0.04,0.24,0.04),mm2);ms2.position.set(0,0.93,0);g.add(ms2);
+    var sc=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.62,0.04),sm);sc.position.set(0,1.22,0);g.add(sc);
+    var kb=new THREE.Mesh(new THREE.BoxGeometry(0.48,0.02,0.17),m(0x111122));kb.position.set(0,0.79,0.32);g.add(kb);
+    var st=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.06,0.54),m(0x111133));st.position.set(0,0.47,0.9);g.add(st);
+    var sb2=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.54,0.06),m(0x111133));sb2.position.set(0,0.74,1.12);g.add(sb2);
+    g.position.set(x,0,z);scene.add(g);}
+  desk(-9,-8);desk(-3,-8);desk(3,-8);desk(9,-8);desk(-9,2);desk(9,2);
+  // Plants
+  var pp=[[-20,-15],[20,-15],[-20,8],[20,8]];
+  for(var pi=0;pi<pp.length;pi++){var pt=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.25,0.45,8),m(0x4a2a10));pt.position.set(pp[pi][0],0.22,pp[pi][1]);scene.add(pt);var lv=new THREE.Mesh(new THREE.SphereGeometry(0.65,7,6),m(0x1a5a2a));lv.position.set(pp[pi][0],1.1,pp[pi][1]);scene.add(lv);}
+  // Roomba
+  var rb=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.1,16),new THREE.MeshStandardMaterial({color:0x0055ff,emissive:0x001155,emissiveIntensity:0.5}));
+  rb.position.set(5,0.05,5);scene.add(rb);
+  scene.userData.roomba=rb; scene.userData.rbVel=new THREE.Vector3(0.04,0,0.04);
+}
+
+function makeTag(name, position, color) {
+  var c=document.createElement('canvas');c.width=300;c.height=80;
+  var ctx=c.getContext('2d');
+  ctx.fillStyle='rgba(3,8,24,0.93)';ctx.fillRect(0,0,300,80);
+  ctx.strokeStyle=color;ctx.lineWidth=1.5;ctx.strokeRect(2,2,296,76);
+  ctx.font='bold 16px Arial';ctx.fillStyle='#ddeeff';ctx.textAlign='center';ctx.fillText(name,150,25);
+  ctx.font='bold 12px Arial';ctx.fillStyle=color;ctx.fillText(position,150,47);
+  var sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));
+  sp.scale.set(2.6,0.68,1);sp.position.y=2.25;return sp;
+}
+
+function buildChars() {
+  for (var i=0;i<EMPS.length;i++) {
+    (function(emp) {
+      var g=new THREE.Group();
+      function mk(c){return new THREE.MeshStandardMaterial({color:c,roughness:0.8});}
+      var tr=new THREE.Mesh(new THREE.CylinderGeometry(0.22,0.26,0.75,8),mk(emp.shirtColor));tr.position.y=0.65;tr.castShadow=true;g.add(tr);
+      var lA=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6),mk(emp.shirtColor));lA.position.set(-0.3,0.68,0);lA.rotation.z=0.3;g.add(lA);
+      var rA=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.55,6),mk(emp.shirtColor));rA.position.set(0.3,0.68,0);rA.rotation.z=-0.3;g.add(rA);
+      var lL=new THREE.Mesh(new THREE.CylinderGeometry(0.09,0.09,0.72,6),mk(0x1a1a3a));lL.position.set(-0.13,0.35,0);g.add(lL);
+      var rL=lL.clone();rL.position.set(0.13,0.35,0);g.add(rL);
+      var hd=new THREE.Mesh(new THREE.SphereGeometry(0.23,10,8),mk(0xffdbac));hd.position.y=1.22;hd.castShadow=true;g.add(hd);
+      var hr=new THREE.Mesh(new THREE.SphereGeometry(0.25,10,8),mk(emp.hairColor));hr.position.set(0,1.32,0);hr.scale.y=0.55;g.add(hr);
+      var em2=mk(0x000000);
+      var le=new THREE.Mesh(new THREE.SphereGeometry(0.028,6,6),em2);le.position.set(-0.07,1.22,0.2);g.add(le);
+      var re=new THREE.Mesh(new THREE.SphereGeometry(0.028,6,6),em2);re.position.set(0.07,1.22,0.2);g.add(re);
+      g.add(makeTag(emp.name, emp.position, emp.color));
+      g.position.set(emp.x,0,emp.z);
+      g.userData = { id:emp.id, name:emp.name, role:emp.role, position:emp.position,
+        dept:emp.dept, color:emp.color, avatar:emp.avatar, bio:emp.bio, quirk:emp.quirk,
+        accentBg:emp.accentBg, qs:emp.qs, pitch:emp.pitch, rate:emp.rate,
+        initPos:new THREE.Vector3(emp.x,0,emp.z), targetPos:new THREE.Vector3(emp.x,0,emp.z),
+        moveTimer:Math.random()*5, dancing:false, tripOdds:0.0007, history:[], lArm:lA, rArm:rA };
+      charMeshes[emp.id]=g; scene.add(g);
+    })(EMPS[i]);
   }
-});
+}
 
-qBtn.addEventListener('click', sendCustomQ);
-qInput.addEventListener('keypress', function(e) { if (e.key === 'Enter') sendCustomQ(); });
+function setupInput() {
+  var qi = document.getElementById('custom-q-input');
+  var mb = document.getElementById('mic-btn');
 
-function sendCustomQ() {
-  var q = qInput.value.trim();
-  if (q && activeChar) { askChar(q); qInput.value = ''; }
+  document.addEventListener('keydown', function(e) {
+    if (document.activeElement===qi) {
+      if (e.key==='Escape') closeDlg();
+      if (e.key==='Enter') sendQ();
+      return;
+    }
+    keys[e.key.toLowerCase()]=true; keys[e.key]=true;
+    if (e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'||e.key===' ') e.preventDefault();
+    if (e.key.toLowerCase()==='e'&&nearbyChar&&document.getElementById('dialogue-box').style.display!=='block') openDlgById(nearbyChar.userData.id);
+    if (e.key===' '&&document.getElementById('dialogue-box').style.display!=='block'){playerDancing=true;floatTxt('💃🕺',playerPos);}
+    if (e.key==='Escape') closeDlg();
+  });
+  document.addEventListener('keyup', function(e){keys[e.key.toLowerCase()]=false;keys[e.key]=false;if(e.key===' ')playerDancing=false;});
+  document.addEventListener('mousemove', function(e){
+    if (document.pointerLockElement===renderer3d.domElement&&document.getElementById('dialogue-box').style.display!=='block')
+      mouseX-=e.movementX*0.002;
+  });
+  renderer3d.domElement.addEventListener('click', function(){
+    if (document.getElementById('dialogue-box').style.display!=='block'&&renderer3d.domElement.requestPointerLock)
+      renderer3d.domElement.requestPointerLock();
+  });
+  document.getElementById('send-btn').addEventListener('click', sendQ);
+  qi.addEventListener('keypress', function(e){if(e.key==='Enter')sendQ();});
+
+  // Mic button — click to toggle listen
+  mb.addEventListener('click', function() {
+    if (isListening) { stopListening(); return; }
+    if (isSpeaking) { stopSpeaking(); return; }
+    startListening();
+  });
+}
+
+function floatTxt(txt, wp) {
+  if (!camera) return;
+  var v=wp.clone().project(camera);
+  var el=document.createElement('div');el.className='float-txt';el.textContent=txt;
+  el.style.left=((v.x*0.5+0.5)*window.innerWidth)+'px';
+  el.style.top=((-v.y*0.5+0.5)*window.innerHeight)+'px';
+  document.getElementById('world-wrap').appendChild(el);
+  setTimeout(function(){if(el.parentNode)el.parentNode.removeChild(el);},2000);
+}
+
+// ── DIALOGUE ─────────────────────────────────────────────────────────────────
+function openDlgById(id) {
+  var ch = charMeshes[id]; if (!ch) return;
+  activeChar = ch;
+  var ud = ch.userData;
+  var dlg = document.getElementById('dialogue-box');
+  dlg.style.display = 'block';
+  if (document.exitPointerLock) document.exitPointerLock();
+  // Header
+  var dav=document.getElementById('dlg-av');
+  dav.textContent=ud.avatar;
+  dav.style.cssText='background:'+ud.accentBg+';border:2px solid '+ud.color+';color:'+ud.color+';width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:bold;flex-shrink:0;';
+  document.getElementById('dlg-name').textContent=ud.name;
+  document.getElementById('dlg-pos').textContent=ud.position+' · '+ud.dept;
+  // Profile
+  var pp=document.getElementById('profile-panel'); pp.style.display='block';
+  var pav=document.getElementById('pp-av');
+  pav.textContent=ud.avatar;
+  pav.style.cssText='background:'+ud.accentBg+';border:2px solid '+ud.color+';color:'+ud.color+';width:56px;height:56px;border-radius:50%;margin:0 auto 10px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:bold;';
+  document.getElementById('pp-name').textContent=ud.name;
+  document.getElementById('pp-role').textContent=ud.position;
+  document.getElementById('pp-role').style.color=ud.color;
+  document.getElementById('pp-dept').textContent='📁 '+ud.dept;
+  document.getElementById('pp-bio').textContent=ud.bio;
+  var greets=[
+    "Hey "+visitorName+"! I'm "+ud.name+", "+ud.position+" here. I "+ud.quirk+". What would you like to know?",
+    "Hi "+visitorName+"! Great to meet you — I'm "+ud.name+" from "+ud.dept+". I "+ud.quirk+". Ask me anything!",
+    "Welcome, "+visitorName+"! I'm "+ud.name+". Heads up — I "+ud.quirk+". What can I help with today?"
+  ];
+  var greeting = greets[Math.floor(Math.random()*greets.length)];
+  document.getElementById('dlg-content').innerHTML='<p><strong>'+ud.name+':</strong> '+greeting+'</p>';
+  buildOpts(ud);
+  // Speak greeting
+  speakText(greeting, getEmpById(ud.id));
+  setTimeout(function(){document.getElementById('custom-q-input').focus();},100);
+}
+
+function getEmpById(id) {
+  for (var i=0;i<EMPS.length;i++) if (EMPS[i].id===id) return EMPS[i];
+  return null;
 }
 
 function closeDlg() {
-  dlgBox.style.display = 'none';
-  activeChar = null;
+  stopSpeaking(); stopListening();
+  document.getElementById('dialogue-box').style.display='none';
+  document.getElementById('profile-panel').style.display='none';
+  activeChar=null;
   if (document.exitPointerLock) document.exitPointerLock();
 }
 
-// ── DIALOGUE ──────────────────────────────────────────────────────────────────
-function openDlg(ch) {
-  activeChar = ch;
-  dlgBox.style.display = 'block';
-  dlgName.textContent = ch.userData.name + ' — ' + ch.userData.role + ' (' + ch.userData.dept + ')';
-  if (document.exitPointerLock) document.exitPointerLock();
-
-  var greets = [
-    "Hey! I'm " + ch.userData.name + ", the " + ch.userData.role + " here. I " + ch.userData.quirk + ". Ask me anything about Altier!",
-    "Oh hi! " + ch.userData.name + " here. Fair warning — I " + ch.userData.quirk + ". What can I tell you?",
-    "Welcome to Altier Reality HQ! I'm " + ch.userData.name + ". Yep, I " + ch.userData.quirk + ". What's on your mind?"
-  ];
-  dlgContent.innerHTML = '<p><strong>' + ch.userData.name + ':</strong> ' + greets[Math.floor(Math.random() * greets.length)] + '</p>';
-
-  buildOptions(ch);
-  setTimeout(function() { qInput.focus(); }, 80);
-}
-
-function buildOptions(ch) {
-  var pool = [
-    'What does Altier Reality actually build?',
-    'What\'s the best thing about working in Jaipur?',
-    'How did you get into AR/VR?',
-    'What industries does Altier Reality serve?',
-    'How does LearnXR work?',
-    'What\'s next for the metaverse in India?',
-    'Do you use AI in your work?',
-    'What\'s your biggest technical challenge?',
-    'How do clients react when they first try VR?',
-    'What is a digital twin exactly?',
-    'Coffee or chai? ☕'
-  ];
-  if (ch.userData.qs) {
-    for (var i = 0; i < ch.userData.qs.length; i++) pool.push(ch.userData.qs[i]);
-  }
-  pool.sort(function() { return Math.random() - 0.5; });
-  pool = pool.slice(0, 4);
-
-  dlgOptions.innerHTML = '';
-  for (var j = 0; j < pool.length; j++) {
-    (function(q) {
-      var d = document.createElement('div');
-      d.className = 'dialogue-option';
-      d.textContent = q;
-      d.onclick = function() { askChar(q); };
-      dlgOptions.appendChild(d);
+function buildOpts(ud) {
+  var pool=['What does Altie Reality do?','How did you get into AR/VR?','What industries does Altie serve?',
+    'What is a digital twin?','What is LearnXR?','What\'s next for Altie Reality?','How does Altie use AI?',
+    'How do clients react to their first VR demo?','What\'s the best part of working at Altie?'];
+  for (var i=0;i<ud.qs.length;i++) pool.push(ud.qs[i]);
+  pool.sort(function(){return Math.random()-0.5;});
+  pool=pool.slice(0,4);
+  var opts=document.getElementById('dlg-options'); opts.innerHTML='';
+  for (var j=0;j<pool.length;j++){
+    (function(q){
+      var d=document.createElement('div');d.className='dlg-opt';d.textContent=q;
+      d.onclick=function(){askChar(q);};opts.appendChild(d);
     })(pool[j]);
   }
 }
 
+function sendQ() {
+  var q=document.getElementById('custom-q-input').value.trim();
+  if (q&&activeChar){askChar(q);document.getElementById('custom-q-input').value='';}
+}
+
 function askChar(question) {
   if (!activeChar) return;
-  var ch = activeChar;
+  var ch=activeChar, ud=ch.userData;
+  stopSpeaking();
+  var dlgC=document.getElementById('dlg-content');
+  dlgC.innerHTML+='<p><strong style="color:#00ffcc">'+visitorName+':</strong> '+question+'</p>';
+  dlgC.innerHTML+='<p><strong>'+ud.name+':</strong> <span class="spinner"></span></p>';
+  dlgC.scrollTop=dlgC.scrollHeight;
+  var opts=document.getElementById('dlg-options');
+  opts.style.opacity='0.4'; opts.style.pointerEvents='none';
+  var qi=document.getElementById('custom-q-input'),qb=document.getElementById('send-btn'),mb=document.getElementById('mic-btn');
+  qi.disabled=true; qb.disabled=true; mb.disabled=true;
 
-  dlgContent.innerHTML += '<p><strong>You:</strong> ' + question + '</p>';
-  dlgContent.innerHTML += '<p><strong>' + ch.userData.name + ':</strong> <span class="spinner"></span></p>';
-  dlgContent.scrollTop = dlgContent.scrollHeight;
+  var sys='You are '+ud.name+', '+ud.position+' at Altie Reality, a metaverse startup in Jaipur, India. '
+    +'Altie Reality builds AR/VR solutions for Gaming, Real Estate, Education, Tourism and Entertainment. '
+    +'They have LearnXR (AI-powered XR education platform) and do digital twin projects. '
+    +'Personality: '+ud.bio+' You '+ud.quirk+'. Department: '+ud.dept+'. '
+    +'The visitor\'s name is "'+visitorName+'"'+(visitorRole?' and they work as "'+visitorRole+'"':'')+'. '
+    +'Address them by name naturally. Be warm, knowledgeable, in-character. '
+    +'Reply in 55-75 words. Respond ONLY as JSON: {"reply": "your response"}';
 
-  dlgOptions.style.opacity = '0.4';
-  dlgOptions.style.pointerEvents = 'none';
-  qInput.disabled = true; qBtn.disabled = true;
-
-  var sys = 'You are ' + ch.userData.name + ', ' + ch.userData.role + ' at Altie Reality, a metaverse startup in Jaipur, India. '
-    + 'Altie Reality builds AR/VR solutions for Gaming, Real Estate, Education, Tourism and Entertainment. '
-    + 'They have LearnXR, an XR education platform, and do digital twin creation. '
-    + 'Personality: ' + ch.userData.personality + '. You ' + ch.userData.quirk + '. '
-    + 'Department: ' + ch.userData.dept + '. Reply in 55-75 words, witty and in-character. '
-    + 'Respond ONLY as JSON: {"reply": "your response here"}';
-
-  fetch('https://api.anthropic.com/v1/messages', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'claude-sonnet-4-20250514',
-      max_tokens: 300,
-      system: sys,
-      messages: [{ role: 'user', content: question }]
-    })
-  }).then(function(r) {
-    return r.json();
-  }).then(function(data) {
-    var raw = '';
-    if (data.content) {
-      for (var i = 0; i < data.content.length; i++) {
-        if (data.content[i].text) raw += data.content[i].text;
-      }
-    }
-    raw = raw.replace(/```json/g, '').replace(/```/g, '').trim();
-    var parsed = JSON.parse(raw);
-    finishReply(ch, question, parsed.reply);
-  }).catch(function() {
-    finishReply(ch, question, fallback(ch, question));
-  });
+  fetch('https://api.anthropic.com/v1/messages',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:300,system:sys,messages:[{role:'user',content:question}]})
+  }).then(function(r){return r.json();}).then(function(data){
+    var raw='';
+    if(data.content){for(var i=0;i<data.content.length;i++){if(data.content[i].text)raw+=data.content[i].text;}}
+    raw=raw.replace(/```json/g,'').replace(/```/g,'').trim();
+    var parsed=JSON.parse(raw);
+    finishReply(ch,question,parsed.reply);
+  }).catch(function(){ finishReply(ch,question,fallback(ud,question)); });
 }
 
 function finishReply(ch, question, reply) {
-  ch.userData.history.push({ q: question, a: reply });
-  dlgContent.innerHTML = dlgContent.innerHTML.replace('<span class="spinner"></span>', reply);
-  dlgContent.scrollTop = dlgContent.scrollHeight;
-  if (Math.random() < 0.25) floatText('💡', ch.position);
-  dlgOptions.style.opacity = '1';
-  dlgOptions.style.pointerEvents = 'auto';
-  qInput.disabled = false; qBtn.disabled = false;
-  buildOptions(ch);
-  qInput.focus();
+  ch.userData.history.push({q:question,a:reply});
+  var dlgC=document.getElementById('dlg-content');
+  dlgC.innerHTML=dlgC.innerHTML.replace('<span class="spinner"></span>',reply);
+  dlgC.scrollTop=dlgC.scrollHeight;
+  if(Math.random()<0.22) floatTxt('💡',ch.position);
+  var opts=document.getElementById('dlg-options');
+  opts.style.opacity='1'; opts.style.pointerEvents='auto';
+  var qi=document.getElementById('custom-q-input'),qb=document.getElementById('send-btn'),mb=document.getElementById('mic-btn');
+  qi.disabled=false; qb.disabled=false; mb.disabled=false;
+  buildOpts(ch.userData); qi.focus();
+  // Speak the reply
+  speakText(reply, getEmpById(ch.userData.id));
 }
 
-function fallback(ch, q) {
-  var fb = {
-    'Arjun Mehta': ["Unity docs say this should work in 3 steps. Step 4: cry. Anyway, our VR gaming metaverse at Altier uses physics-based interactions — no ragdolls were harmed... mostly.", "Every Altier experience starts as a Unity scene. I optimise until the frame rate sings. The documentation says 90fps is achievable. The documentation lies, but lovingly."],
-    'Priya Sharma': ["Our Jaipur tourism metaverse cost me roughly 2.3 million polygons of love. Amer Fort alone took two weeks. Totally worth the gasps when clients put the headset on!", "Blender is my language. Altier's real estate twins need photorealistic walls at 90fps — about 47,000 polygons of controlled panic. Clients never see the wireframe nightmares."],
-    'Rahul Verma': ["AR latency over 20ms feels like lag in real life — users notice instantly. Altier's tourism overlays run under 15ms even in Jaipur's brutal sunlight. The sun is not our friend.", "WebXR for reach, native for performance. Altier ships both depending on the client. Motion sickness is mostly solved by good frame rates and not spinning the camera like a DJ."],
-    'Neha Joshi': ["LearnXR's three learning objectives: engage, immerse, remember. Students doing VR dissections retain 40% more. By the end of this chat you'll agree XR is the future of Indian education!", "A student in rural Rajasthan doing a VR field trip to ancient Rome — that's LearnXR. Our school plan is affordable so geography stops being a barrier to great education."],
-    'Vikram Singh': ["I pitched the metaverse to a developer at 6 AM once. He bought four digital floor plans before breakfast. Even our Roomba has a deck. Everyone needs the metaverse.", "Real estate and tourism are both on fire right now. Show a client their building as a digital twin before construction ends, and they never go back to PDFs again."],
-    'Kavya Patel': ["Q4 roadmap: LearnXR Phase 2, AR tourism for Jaipur forts, real estate twin launch. I also have a roadmap for this roadmap. My lunch has a roadmap. I have a problem.", "Metaverse product management means balancing 'technically possible' with 'won't make users dizzy'. I added comfort rating as a KPI last sprint. Proudest decision of my career."]
+function fallback(ud,q) {
+  var fb={
+    arjun:["Great question, "+visitorName+"! In Unity we trust. Our VR at Altie runs at 90fps — the docs say it's achievable, and I mostly believe them.","Hey "+visitorName+", every Altie XR scene starts as a Unity prefab. I optimise until the profiler stops screaming. Love the journey."],
+    priya:["So "+visitorName+", our Jaipur tourism metaverse cost 2.3 million polygons of passion. Amer Fort took two weeks. Worth every vertex.",""+visitorName+", Blender is my second language. Altie's twins need photorealistic quality at VR framerates — 47,000 polygons of careful craft per scene."],
+    rahul:[""+visitorName+", AR latency above 20ms breaks the illusion. At Altie we target under 15ms even in Jaipur's brutal sun. The sun is not our friend.","Great one, "+visitorName+"! WebXR for reach, native for performance. Motion sickness? Almost always bad framerates. Fix that, fix the nausea."],
+    neha:[""+visitorName+", LearnXR has three objectives: engage, immerse, remember. Students doing VR labs retain 40% more. XR is the future of education in India!","A student in rural Rajasthan doing a VR trip to ancient Rome — that's LearnXR, "+visitorName+". Geography stops being a barrier."],
+    vikram:[""+visitorName+", I've pitched the metaverse at 6 AM. He bought four digital floor plans before breakfast. Once you see a digital twin, PDFs feel prehistoric.","Every building is a metaverse experience waiting to happen, "+visitorName+". Real estate and tourism are our hottest verticals right now."],
+    kavya:[""+visitorName+", Q4 covers LearnXR Phase 2, AR tourism for Jaipur forts, and real estate twin launch. I have a roadmap for this roadmap.","Metaverse PM means balancing 'technically possible' with 'won't make users dizzy', "+visitorName+". Comfort rating is now a core KPI. Non-negotiable."]
   };
-  var arr = fb[ch.userData.name] || ["Great question! Altier Reality is pushing AR/VR boundaries every day right here in Jaipur."];
-  return arr[Math.floor(Math.random() * arr.length)];
+  var arr=fb[ud.id]||["Great question, "+visitorName+"! Altie Reality is building the future of AR/VR right here in Jaipur!"];
+  return arr[Math.floor(Math.random()*arr.length)];
 }
 
-// ── CHARACTER AI MOVEMENT ─────────────────────────────────────────────────────
-function updateChar(ch, dt) {
-  if (ch === activeChar) {
-    var lp = new THREE.Vector3(playerPos.x, ch.position.y, playerPos.z);
-    ch.lookAt(lp); ch.rotation.x = 0; ch.rotation.z = 0;
-    return;
-  }
-  if (ch.userData.dancing) {
-    ch.rotation.y += 0.08;
-    ch.position.y = Math.abs(Math.sin(Date.now() * 0.008)) * 0.25;
-    ch.userData.lArm.rotation.z = Math.sin(Date.now() * 0.01) * 0.7 + 0.3;
-    ch.userData.rArm.rotation.z = -Math.sin(Date.now() * 0.01) * 0.7 - 0.3;
-    return;
-  }
-  if (Math.random() < 0.0005) {
-    ch.userData.dancing = true;
-    floatText('🎵', ch.position);
-    var chRef = ch;
-    setTimeout(function() { chRef.userData.dancing = false; chRef.position.y = 0; }, 3500);
-  }
-  if (Math.random() < ch.userData.tripOdds) {
-    ch.rotation.x = 0.8; ch.position.y = 0.25;
-    floatText('💥', ch.position);
-    ch.userData.tripOdds = 0;
-    var chRef2 = ch;
-    setTimeout(function() { chRef2.rotation.x = 0; chRef2.position.y = 0; chRef2.userData.tripOdds = 0.0008; }, 1200);
-  }
-  ch.userData.moveTimer -= dt;
-  if (ch.userData.moveTimer <= 0) {
-    var a = Math.random() * Math.PI * 2, d = 2 + Math.random() * 5;
-    ch.userData.targetPos.set(
-      Math.max(-22, Math.min(22, ch.userData.initPos.x + Math.cos(a) * d)),
-      0,
-      Math.max(-18, Math.min(18, ch.userData.initPos.z + Math.sin(a) * d))
-    );
-    ch.userData.moveTimer = 4 + Math.random() * 6;
-  }
-  var dir = new THREE.Vector3().subVectors(ch.userData.targetPos, ch.position);
-  dir.y = 0;
-  if (dir.length() > 0.15) {
-    dir.normalize().multiplyScalar(0.018);
-    ch.position.add(dir);
-    var tgt = ch.userData.targetPos.clone(); tgt.y = ch.position.y;
-    ch.lookAt(tgt); ch.rotation.x = 0; ch.rotation.z = 0;
-    ch.position.y = Math.abs(Math.sin(Date.now() * 0.006)) * 0.04;
-  }
+// ── CHAR MOVEMENT ────────────────────────────────────────────────────────────
+function updateChar(ch,dt) {
+  var ud=ch.userData;
+  if(ch===activeChar){ch.lookAt(new THREE.Vector3(playerPos.x,ch.position.y,playerPos.z));ch.rotation.x=0;ch.rotation.z=0;return;}
+  if(ud.dancing){ch.rotation.y+=0.08;ch.position.y=Math.abs(Math.sin(Date.now()*0.008))*0.25;ud.lArm.rotation.z=Math.sin(Date.now()*0.01)*0.7+0.3;ud.rArm.rotation.z=-Math.sin(Date.now()*0.01)*0.7-0.3;return;}
+  if(Math.random()<0.0004){ud.dancing=true;floatTxt('🎵',ch.position);var r=ch;setTimeout(function(){r.userData.dancing=false;r.position.y=0;},3500);}
+  if(Math.random()<ud.tripOdds){ch.rotation.x=0.8;ch.position.y=0.25;floatTxt('💥',ch.position);ud.tripOdds=0;var r2=ch;setTimeout(function(){r2.rotation.x=0;r2.position.y=0;r2.userData.tripOdds=0.0007;},1200);}
+  ud.moveTimer-=dt;
+  if(ud.moveTimer<=0){var a=Math.random()*Math.PI*2,d=2+Math.random()*5;ud.targetPos.set(Math.max(-22,Math.min(22,ud.initPos.x+Math.cos(a)*d)),0,Math.max(-18,Math.min(18,ud.initPos.z+Math.sin(a)*d)));ud.moveTimer=4+Math.random()*6;}
+  var dir=new THREE.Vector3().subVectors(ud.targetPos,ch.position);dir.y=0;
+  if(dir.length()>0.15){dir.normalize().multiplyScalar(0.017);ch.position.add(dir);var tgt=ud.targetPos.clone();tgt.y=ch.position.y;ch.lookAt(tgt);ch.rotation.x=0;ch.rotation.z=0;ch.position.y=Math.abs(Math.sin(Date.now()*0.006))*0.04;}
 }
 
-// ── MAIN LOOP ─────────────────────────────────────────────────────────────────
-var lastT = 0;
-var fwd = new THREE.Vector3();
-var rgt = new THREE.Vector3();
-
-function animate(now) {
-  requestAnimationFrame(animate);
-  var dt = (now - lastT) / 1000; lastT = now;
-
-  if (dlgBox.style.display !== 'block') {
-    var spd = 0.09;
-    fwd.set(0, 0, -1).applyEuler(new THREE.Euler(0, mouseX, 0));
-    rgt.set(1, 0, 0).applyEuler(new THREE.Euler(0, mouseX, 0));
-    if (keys['w']) playerPos.addScaledVector(fwd, spd);
-    if (keys['s']) playerPos.addScaledVector(fwd, -spd);
-    if (keys['a']) playerPos.addScaledVector(rgt, -spd);
-    if (keys['d']) playerPos.addScaledVector(rgt, spd);
-    if (keys['arrowleft']) mouseX += 0.04;
-    if (keys['arrowright']) mouseX -= 0.04;
-    playerPos.x = Math.max(-22, Math.min(22, playerPos.x));
-    playerPos.z = Math.max(-18, Math.min(18, playerPos.z));
-    camera.rotation.order = 'YXZ';
-    camera.rotation.set(0, mouseX, playerDancing ? Math.sin(Date.now() * 0.01) * 0.08 : 0);
-    camera.position.set(playerPos.x, playerPos.y + (playerDancing ? Math.sin(Date.now() * 0.01) * 0.12 : 0), playerPos.z);
+// ── LOOP ─────────────────────────────────────────────────────────────────────
+var lastT=0;
+function loop3d(now) {
+  requestAnimationFrame(loop3d);
+  var dt=(now-lastT)/1000;lastT=now;
+  var dlg=document.getElementById('dialogue-box');
+  if(dlg.style.display!=='block'){
+    var spd=0.09;
+    fwdV.set(0,0,-1).applyEuler(new THREE.Euler(0,mouseX,0));
+    rgtV.set(1,0,0).applyEuler(new THREE.Euler(0,mouseX,0));
+    if(keys['w'])playerPos.addScaledVector(fwdV,spd);
+    if(keys['s'])playerPos.addScaledVector(fwdV,-spd);
+    if(keys['a'])playerPos.addScaledVector(rgtV,-spd);
+    if(keys['d'])playerPos.addScaledVector(rgtV,spd);
+    if(keys['arrowleft'])mouseX+=0.04;
+    if(keys['arrowright'])mouseX-=0.04;
+    playerPos.x=Math.max(-22,Math.min(22,playerPos.x));
+    playerPos.z=Math.max(-18,Math.min(18,playerPos.z));
+    camera.rotation.order='YXZ';
+    camera.rotation.set(0,mouseX,playerDancing?Math.sin(Date.now()*0.01)*0.08:0);
+    camera.position.set(playerPos.x,playerPos.y+(playerDancing?Math.sin(Date.now()*0.01)*0.12:0),playerPos.z);
   }
-
-  for (var ci = 0; ci < chars.length; ci++) updateChar(chars[ci], dt);
-
-  // Roomba
-  roomba.rotation.y += 0.05;
-  roomba.position.add(rbVel);
-  rbDot.position.set(roomba.position.x, 0.12, roomba.position.z);
-  if (Math.abs(roomba.position.x) > 22 || Math.abs(roomba.position.z) > 18) {
-    rbVel.multiplyScalar(-1);
-    floatText('🤖', roomba.position);
-  }
-
-  // Nearby char detection
-  nearbyChar = null;
-  var minD = 99;
-  for (var ni = 0; ni < chars.length; ni++) {
-    var dd = playerPos.distanceTo(chars[ni].position);
-    if (dd < 3.5 && dd < minD) { minD = dd; nearbyChar = chars[ni]; }
-  }
-  promptEl.style.display = (nearbyChar && !activeChar) ? 'block' : 'none';
-  if (nearbyChar && !activeChar) promptEl.textContent = 'Press E to talk to ' + nearbyChar.userData.name;
-
-  renderer.render(scene, camera);
+  var all=Object.keys(charMeshes);
+  for(var ci=0;ci<all.length;ci++) updateChar(charMeshes[all[ci]],dt);
+  var rb=scene.userData.roomba,rv=scene.userData.rbVel;
+  if(rb){rb.rotation.y+=0.05;rb.position.add(rv);if(Math.abs(rb.position.x)>22||Math.abs(rb.position.z)>18){rv.multiplyScalar(-1);floatTxt('🤖',rb.position);}}
+  nearbyChar=null;var minD=99;
+  for(var ni=0;ni<all.length;ni++){var dd=playerPos.distanceTo(charMeshes[all[ni]].position);if(dd<3.5&&dd<minD){minD=dd;nearbyChar=charMeshes[all[ni]];}}
+  var pr=document.getElementById('interact-prompt');
+  if(nearbyChar&&!activeChar){pr.style.display='block';document.getElementById('prompt-name').textContent=nearbyChar.userData.name;document.getElementById('prompt-role').textContent=nearbyChar.userData.position;}
+  else{pr.style.display='none';}
+  renderer3d.render(scene,camera);
 }
-animate(0);
-
-window.addEventListener('resize', function() {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize',function(){if(!renderer3d)return;camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer3d.setSize(window.innerWidth,window.innerHeight);});
+// Load voices async
+if(window.speechSynthesis) window.speechSynthesis.onvoiceschanged=function(){};
 </script>
 </body>
 </html>
